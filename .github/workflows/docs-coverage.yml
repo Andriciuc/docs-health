@@ -1,7 +1,7 @@
 # Reusable workflow: check a docs tree against the source code it documents.
 # Callers define their own pairs (docs repo/ref vs code repo/ref); see examples/.
 # Deterministic: no AI step, no PRs. Results: run summary, an artifact with
-# report.html + CSVs, and (optional) one issue per run for a person to triage.
+# report.html + CSVs, and (optional) one report issue per pair for a person to triage.
 #
 # What counts as documentable comes from a profile: a built-in name (profiles/*.yml,
 # e.g. "valkey") or "./path/to/profile.yml" in the calling repo. Format:
@@ -36,7 +36,7 @@ on:
         type: string
         required: true
       open_issue:
-        description: Open a report issue in the calling repo
+        description: Open a report issue in the calling repo, or update the open one for this pair; skipped when findings are unchanged
         type: boolean
         default: false
       assignee:
@@ -226,13 +226,41 @@ jobs:
         with:
           name: ${{ needs.coverage.outputs.artifact }}
           path: cov
-      - name: Open report issue
+      - name: Get the issue script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.skill_repo }}
+          ref: ${{ inputs.skill_ref }}
+          path: skill
+          persist-credentials: false
+          sparse-checkout: scripts/report_issue.py
+          sparse-checkout-cone-mode: false
+      - name: Open, update or skip the report issue
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           TITLE: ${{ needs.coverage.outputs.title }}
           ASSIGNEE: ${{ inputs.assignee }}
+          KEY: coverage ${{ inputs.docs_repo }}@${{ inputs.docs_ref }} ${{ inputs.code_repo }}@${{ inputs.code_ref }} ${{ inputs.profile }}
         run: |
-          args=(--repo "$REPO" --title "$TITLE" --body-file cov/issue_body.md)
-          [[ -n "$ASSIGNEE" ]] && args+=(--assignee "$ASSIGNEE")
-          gh issue create "${args[@]}"
+          gh api --paginate "repos/$REPO/issues?state=all&creator=github-actions%5Bbot%5D&per_page=100" \
+            | jq -s 'add // []' > issues.json
+          python3 -I skill/scripts/report_issue.py --key "$KEY" --body cov/issue_body.md \
+            --issues issues.json --out-dir out > decision.txt
+          action=$(sed -n 's/^action=//p' decision.txt)
+          number=$(sed -n 's/^number=//p' decision.txt)
+          case "$action" in
+            create)
+              args=(--repo "$REPO" --title "$TITLE" --body-file out/body.md)
+              [[ -n "$ASSIGNEE" ]] && args+=(--assignee "$ASSIGNEE")
+              gh issue create "${args[@]}"
+              ;;
+            update)
+              gh issue comment "$number" --repo "$REPO" --body-file out/comment.md
+              gh issue edit "$number" --repo "$REPO" --body-file out/body.md
+              echo "Findings changed: updated #$number." >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            skip)
+              echo "Findings unchanged since #$number: no issue opened." >> "$GITHUB_STEP_SUMMARY"
+              ;;
+          esac
