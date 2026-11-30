@@ -54,7 +54,7 @@ on:
         type: string
         default: Andriciuc/docs-health
       skill_ref:
-        description: Pin to a tag or commit for reproducible runs
+        description: docs-health ref the scripts come from; use the same value as the @ref you call
         type: string
         default: v1
 
