@@ -19,7 +19,7 @@ Refs accept a branch, a tag, a commit, or `latest-tag` (the newest `X.Y.Z` / `vX
 | `code_repo`, `code_ref` | required, `latest-tag` | The code they document |
 | `profile` | required | Built-in name (`valkey`) or `./path/to/profile.yml` in the calling repo. See [Write your own profile](checks/write-a-profile.md) |
 | `name` | derived | Label for titles and artifact names |
-| `open_issue`, `assignee` | `false`, empty | One issue per run in the calling repo |
+| `open_issue`, `assignee` | `false`, empty | One report issue per pair in the calling repo. A run with the same findings as the open issue, or as the newest closed one, opens nothing; changed findings are added as a comment on the open issue. Issues opened before v1.0.5 have no marker, so the first run after upgrading opens a new one. |
 | `retention_days` | `30` | Artifact retention (public repos allow up to 90) |
 | `skill_repo`, `skill_ref` | `Andriciuc/docs-health`, `v1` | Where the scripts come from. Keep `skill_ref` equal to the `@ref` you call |
 
@@ -72,4 +72,4 @@ Notes:
 
 ## This repo's runs
 
-`.github/workflows/valkey-coverage.yml` checks `valkey-io/valkey-doc@main` against `valkey-io/valkey@unstable` and `@latest-tag` on the 1st of each month, and opens one issue per pair assigned to the owner. Run it on demand from Actions → **Valkey docs coverage** → **Run workflow**: leave `code_ref` empty for both presets, or enter any branch, tag or `latest-tag`. It only reads the valkey-io repos.
+`.github/workflows/valkey-coverage.yml` checks `valkey-io/valkey-doc@main` against `valkey-io/valkey@unstable` and `@latest-tag` on the 1st of each month, and keeps one report issue per pair, assigned to the owner. Run it on demand from Actions → **Valkey docs coverage** → **Run workflow**: leave `code_ref` empty for both presets, or enter any branch, tag or `latest-tag`. It only reads the valkey-io repos.
