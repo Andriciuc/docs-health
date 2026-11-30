@@ -5,6 +5,19 @@ The `v1` tag moves to the latest 1.x release; workflows that pin `@v1` get these
 
 ## [Unreleased]
 
+### Fixed
+- inventory: root-relative links resolve against `docs_dir` (#22).
+- inventory: git history is read for non-ASCII file names (#23).
+- inventory: inbound links are counted for the page a link resolves to (#24).
+- A fenced code block closes only on a matching fence (#27).
+- metadata_check: front matter is detected the way MkDocs does (#28).
+- compare: among pages sharing a title, rename detection picks the closest text (#31).
+
+### Changed
+- Fenced-code and heading parsing is shared in `scripts/mdparse.py` (#26).
+- inventory counts duplicate nav entries in one pass; docs_coverage looks up mentions in an index (#29, #30).
+- Symlink tests are skipped where symlinks can't be created (#25).
+
 ## [1.0.4] - 2026-11-24
 
 ### Changed
