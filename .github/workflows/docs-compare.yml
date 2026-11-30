@@ -220,32 +220,50 @@ jobs:
           persist-credentials: false
           sparse-checkout: scripts/report_issue.py
           sparse-checkout-cone-mode: false
+      - name: List this repo's report issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh api --paginate "repos/$REPO/issues?state=all&creator=github-actions%5Bbot%5D&per_page=100" \
+            | jq -s 'add // []' > issues.json
+      - name: Decide whether to open, update or skip
+        id: decide
+        env:
+          KEY: compare ${{ inputs.a_repo }}@${{ inputs.a_ref }} ${{ inputs.b_repo || inputs.a_repo }}@${{ inputs.b_ref }}
+        run: |
+          python3 -I skill/scripts/report_issue.py --key "$KEY" --body cmp/issue_body.md \
+            --issues issues.json --out-dir out > decision.txt
+          grep -E '^(action|number)=' decision.txt >> "$GITHUB_OUTPUT"
       - name: Open, update or skip the report issue
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           TITLE: ${{ needs.compare.outputs.title }}
           ASSIGNEE: ${{ inputs.assignee }}
-          KEY: compare ${{ inputs.a_repo }}@${{ inputs.a_ref }} ${{ inputs.b_repo || inputs.a_repo }}@${{ inputs.b_ref }}
+          ACTION: ${{ steps.decide.outputs.action }}
+          NUMBER: ${{ steps.decide.outputs.number }}
         run: |
-          gh api --paginate "repos/$REPO/issues?state=all&creator=github-actions%5Bbot%5D&per_page=100" \
-            | jq -s 'add // []' > issues.json
-          python3 -I skill/scripts/report_issue.py --key "$KEY" --body cmp/issue_body.md \
-            --issues issues.json --out-dir out > decision.txt
-          action=$(sed -n 's/^action=//p' decision.txt)
-          number=$(sed -n 's/^number=//p' decision.txt)
-          case "$action" in
+          if [[ "$ACTION" != create && ! "$NUMBER" =~ ^[0-9]+$ ]]; then
+            echo "::error::unexpected decision: action=$ACTION number=$NUMBER"
+            exit 1
+          fi
+          case "$ACTION" in
             create)
               args=(--repo "$REPO" --title "$TITLE" --body-file out/body.md)
               [[ -n "$ASSIGNEE" ]] && args+=(--assignee "$ASSIGNEE")
               gh issue create "${args[@]}"
               ;;
             update)
-              gh issue comment "$number" --repo "$REPO" --body-file out/comment.md
-              gh issue edit "$number" --repo "$REPO" --body-file out/body.md
-              echo "Findings changed: updated #$number." >> "$GITHUB_STEP_SUMMARY"
+              gh issue comment "$NUMBER" --repo "$REPO" --body-file out/comment.md
+              gh issue edit "$NUMBER" --repo "$REPO" --body-file out/body.md
+              echo "Findings changed: updated #$NUMBER." >> "$GITHUB_STEP_SUMMARY"
               ;;
             skip)
-              echo "Findings unchanged since #$number: no issue opened." >> "$GITHUB_STEP_SUMMARY"
+              echo "Findings unchanged since #$NUMBER: no issue opened." >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            *)
+              echo "::error::unexpected decision: action=$ACTION"
+              exit 1
               ;;
           esac
