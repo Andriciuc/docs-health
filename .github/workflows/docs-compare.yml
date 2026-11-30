@@ -2,7 +2,7 @@
 # Any repos, any refs: two branches of one repo, a fork vs upstream, a release
 # tag vs main. Callers define their own pairs; see examples/.
 # Results: run summary, an artifact with report.html + CSVs, and (optional) one
-# issue per run for a person to triage. No AI step, no PRs.
+# report issue per pair for a person to triage. No AI step, no PRs.
 #
 # Security: inputs reach shell steps only through env vars; extra inventory
 # arguments are split with shlex and passed as an argv list (no shell); actions
@@ -38,6 +38,7 @@ on:
         type: boolean
         default: true
       open_issue:
+        description: Open a report issue in the calling repo, or update the open one for this pair; skipped when findings are unchanged
         type: boolean
         default: false
       assignee:
@@ -210,13 +211,41 @@ jobs:
         with:
           name: ${{ needs.compare.outputs.artifact }}
           path: cmp
-      - name: Open report issue
+      - name: Get the issue script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.skill_repo }}
+          ref: ${{ inputs.skill_ref }}
+          path: skill
+          persist-credentials: false
+          sparse-checkout: scripts/report_issue.py
+          sparse-checkout-cone-mode: false
+      - name: Open, update or skip the report issue
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           TITLE: ${{ needs.compare.outputs.title }}
           ASSIGNEE: ${{ inputs.assignee }}
+          KEY: compare ${{ inputs.a_repo }}@${{ inputs.a_ref }} ${{ inputs.b_repo || inputs.a_repo }}@${{ inputs.b_ref }}
         run: |
-          args=(--repo "$REPO" --title "$TITLE" --body-file cmp/issue_body.md)
-          [[ -n "$ASSIGNEE" ]] && args+=(--assignee "$ASSIGNEE")
-          gh issue create "${args[@]}"
+          gh api --paginate "repos/$REPO/issues?state=all&creator=github-actions%5Bbot%5D&per_page=100" \
+            | jq -s 'add // []' > issues.json
+          python3 -I skill/scripts/report_issue.py --key "$KEY" --body cmp/issue_body.md \
+            --issues issues.json --out-dir out > decision.txt
+          action=$(sed -n 's/^action=//p' decision.txt)
+          number=$(sed -n 's/^number=//p' decision.txt)
+          case "$action" in
+            create)
+              args=(--repo "$REPO" --title "$TITLE" --body-file out/body.md)
+              [[ -n "$ASSIGNEE" ]] && args+=(--assignee "$ASSIGNEE")
+              gh issue create "${args[@]}"
+              ;;
+            update)
+              gh issue comment "$number" --repo "$REPO" --body-file out/comment.md
+              gh issue edit "$number" --repo "$REPO" --body-file out/body.md
+              echo "Findings changed: updated #$number." >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            skip)
+              echo "Findings unchanged since #$number: no issue opened." >> "$GITHUB_STEP_SUMMARY"
+              ;;
+          esac
