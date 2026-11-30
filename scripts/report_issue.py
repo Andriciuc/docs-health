@@ -1,0 +1,91 @@
+"""Decide whether a report run opens, updates or skips its GitHub issue.
+
+Each report issue carries a hidden marker line:
+    <!-- docs-health key=<pair hash> findings=<findings hash> -->
+
+usage:
+  python report_issue.py --key "coverage valkey-io/valkey-doc@main valkey-io/valkey@latest-tag valkey" \
+      --body report.md --issues issues.json --out-dir out/
+
+issues.json is the REST list of the repo's issues (open and closed).
+Prints `action=create`, `action=update` with `number=N`, or `action=skip` with `number=N`,
+in GITHUB_OUTPUT format, and writes the files the workflow posts:
+  create: out/body.md (report plus marker)
+  update: out/comment.md (report) and out/body.md (existing body with the marker updated)
+"""
+
+import argparse
+import hashlib
+import json
+import re
+from pathlib import Path
+
+MARKER = re.compile(r"<!-- docs-health key=([0-9a-f]{16}) findings=([0-9a-f]{16}) -->")
+
+
+def digest(text):
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
+
+def findings_hash(report):
+    """Hash of the report without its first line (run link and resolved refs)."""
+    return digest(report.split("\n", 1)[1] if "\n" in report else "")
+
+
+def marker(key_hash, findings):
+    return f"<!-- docs-health key={key_hash} findings={findings} -->"
+
+
+def matching(issues, key_hash):
+    """Issues (not PRs) whose marker has this key, newest first."""
+    found = []
+    for issue in issues:
+        if "pull_request" in issue:
+            continue
+        m = MARKER.search(issue.get("body") or "")
+        if m and m.group(1) == key_hash:
+            found.append((issue, m.group(2)))
+    return sorted(found, key=lambda pair: pair[0]["number"], reverse=True)
+
+
+def decide(issues, key_hash, findings):
+    """Return (action, issue or None)."""
+    found = matching(issues, key_hash)
+    open_issues = [(i, f) for i, f in found if i.get("state") == "open"]
+    if open_issues:
+        issue, old = open_issues[0]
+        return ("skip" if old == findings else "update"), issue
+    if found and found[0][1] == findings:
+        return "skip", found[0][0]
+    return "create", None
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--key", required=True, help="identifies the pair across runs")
+    ap.add_argument("--body", required=True, help="report Markdown for this run")
+    ap.add_argument("--issues", required=True, help="JSON list of the repo's issues")
+    ap.add_argument("--out-dir", required=True)
+    a = ap.parse_args(argv)
+
+    report = Path(a.body).read_text(encoding="utf-8")
+    issues = json.loads(Path(a.issues).read_text(encoding="utf-8"))
+    key_hash, findings = digest(a.key), findings_hash(report)
+    action, issue = decide(issues, key_hash, findings)
+
+    out = Path(a.out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    new_marker = marker(key_hash, findings)
+    if action == "create":
+        (out / "body.md").write_text(f"{report.rstrip()}\n\n{new_marker}\n", encoding="utf-8")
+    elif action == "update":
+        (out / "comment.md").write_text(report, encoding="utf-8")
+        (out / "body.md").write_text(MARKER.sub(new_marker, issue["body"]), encoding="utf-8")
+
+    print(f"action={action}")
+    if issue:
+        print(f"number={issue['number']}")
+
+
+if __name__ == "__main__":
+    main()
