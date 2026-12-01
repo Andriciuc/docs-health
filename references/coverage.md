@@ -19,7 +19,7 @@ Code is the list of things that should be documented. A profile (`profiles/*.yml
 | `name` | display name, used for mention matching (`ACL SETROLE`) |
 | `aliases` | `;`-separated alternative names |
 | `expected_page` | page that must exist (`commands/get.md`), or empty for mention-only items |
-| `require_heading` | heading the page must have (`Reply` when the JSON has a reply schema) |
+| `require_heading` | heading the page must start with, as a whole name (`Reply` when the JSON has a reply schema, or the item's own name on a shared reference page) |
 | `skip_reason` | set when the code says it isn't meant to be documented (`SYSCMD`, `HIDDEN_CONFIG`) |
 | `deprecated_since`, `replaced_by` | used to flag deprecated items the docs still teach |
 

@@ -12,7 +12,7 @@ kind, id, name, aliases, expected_page, require_heading, skip_reason, source_pat
 Per item:
   skipped          skip_reason set (internal / hidden / debug); reported, not counted as a gap
   documented       expected_page exists (and has the required heading, if any)
-  missing_heading  expected_page exists but has no heading starting with require_heading
+  missing_heading  expected_page exists but no heading starts with require_heading as a whole name
   undocumented     expected_page given but missing, and no mention elsewhere
   no_page_mentioned  expected_page missing, but the item is mentioned in searched pages
   mentioned        no expected_page; the item appears in code formatting in a searched page
@@ -114,7 +114,10 @@ def mention_index(pages):
 
 
 def has_heading(path, want):
-    return any(t.lower().startswith(want.lower()) for _, t in mdparse.headings(safeio.read_text(path)))
+    """A heading that starts with `want` as a whole name: "Reply" matches "Reply (RESP3)",
+    but "ext_add" doesn't match "ext_add_file"."""
+    pat = re.compile(re.escape(want) + r"(?![\w.-])", re.I)
+    return any(pat.match(t) for _, t in mdparse.headings(safeio.read_text(path)))
 
 
 def run(items, docs, out, page_globs, ignore_globs, mention_globs, exclude_globs, adjust=None):
