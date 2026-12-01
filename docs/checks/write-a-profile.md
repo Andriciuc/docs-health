@@ -52,7 +52,7 @@ Item keys:
 | `id`, `name`, `aliases` | Templates. `{field}` is replaced by a field's value; `{stem}`, `{path}` and `{file}` describe the source file. `id` must be unique per kind; `aliases` is `;`-separated |
 | `fields` | Extra columns, as templates. `deprecated_since` and `replaced_by` (with the replacement in backticks) enable the "deprecated but still taught" check |
 | `skip_when` | List of conditions that mark an item as not meant to be documented: `{field, contains}`, `{field, equals}` or `{field, matches}`, plus an optional `reason` |
-| `expect` | `{mention: true}`: must appear in code formatting (backticks, code block or bold) in `mention_globs`. Or `{page: "…{id}…"}`: needs its own page, optionally with `heading: {text, when_field}` |
+| `expect` | `{mention: true}`: must appear in code formatting (backticks, code block or bold) in `mention_globs`. Or `{page: "…{id}…"}`: needs a page, optionally with `heading: {text, when_field}`. The page must have a heading that starts with `text` as a whole name (`Reply` matches "Reply (RESP3)"; `ext_add` doesn't match "ext_add_file"). `text` is a template, so several items can share one reference page with a heading each: `{page: "functions.md", heading: {text: "{name}"}}` |
 | `also_in` | A code-side reference file to look in too (`files`, `pattern` with one group, `column`). With `counts_as_documented: true`, an item found there but not in the docs is `documented_elsewhere` instead of a gap |
 
 Profile-level keys: `name`, `code.sparse`, `docs.page_globs` / `ignore_globs` / `mention_globs` / `exclude_globs`, and `checks` (extra built-in checks; currently only `valkey_nav`).
