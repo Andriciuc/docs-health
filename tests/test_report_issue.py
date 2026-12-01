@@ -37,7 +37,7 @@ class ReportIssueTest(unittest.TestCase):
     def test_first_run_creates_with_marker(self):
         result, out = run(REPORT, [])
         self.assertEqual(result, {"action": "create"})
-        self.assertIn(ri.marker(ri.digest(KEY), ri.findings_hash(REPORT)), (out / "body.md").read_text())
+        self.assertIn(ri.marker(ri.digest(KEY), ri.findings_hash(REPORT)), (out / "body.md").read_text(encoding="utf-8"))
 
     def test_same_findings_in_open_issue_skip(self):
         result, _ = run(REPORT.replace("runs/1", "runs/2"), [issue(5, "open")])
@@ -46,10 +46,10 @@ class ReportIssueTest(unittest.TestCase):
     def test_changed_findings_update_open_issue_and_keep_human_edits(self):
         result, out = run(CHANGED, [issue(5, "open", extra="- [x] triaged by a person")])
         self.assertEqual(result, {"action": "update", "number": "5"})
-        body = (out / "body.md").read_text()
+        body = (out / "body.md").read_text(encoding="utf-8")
         self.assertIn("- [x] triaged by a person", body)
         self.assertIn(ri.findings_hash(CHANGED), body)
-        self.assertEqual((out / "comment.md").read_text(), CHANGED)
+        self.assertEqual((out / "comment.md").read_text(encoding="utf-8"), CHANGED)
 
     def test_same_findings_as_closed_issue_skip(self):
         result, _ = run(REPORT, [issue(13, "closed")])
