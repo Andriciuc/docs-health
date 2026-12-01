@@ -1,6 +1,6 @@
 -r requirements-run.txt
 mypy==2.4.1
-ruff==0.17.5
+ruff==0.17.6
 pip-audit==2.10.1
 coverage==7.17.5
 pytest==9.2.0
