@@ -20,8 +20,9 @@ Per item:
   (profiles can add documented_elsewhere: found in a code-side reference file instead)
 
 A mention is a backticked span or a fenced code line that equals the item's
-name (or an alias) or starts with it plus a space (`maxmemory 2mb`,
-`SENTINEL MASTER <name>`). Bare words in prose don't count: short names like
+name (or an alias), starts with it plus a space (`maxmemory 2mb`,
+`SENTINEL MASTER <name>`), or calls it as a function anywhere in the span
+(`SELECT ext_verify_key();`). Bare words in prose don't count: short names like
 `port` or `dir` would match everywhere. The item's own expected_page is not
 counted as a mention.
 
@@ -88,11 +89,20 @@ def page_index(root, globs, exclude):
     return out
 
 
+CALL = re.compile(r"(?<![\w.])([a-z_][\w.]*)\s*\(")
+
+
+def calls(span):
+    """Names called as functions anywhere in a span: `select pg_tde_verify_key();` -> {"pg_tde_verify_key"}."""
+    return set(CALL.findall(span))
+
+
 def mentioned(names, spans):
-    """True when a code span is the name, or starts with it followed by a space (`maxmemory 2mb`)."""
+    """True when a code span is the name, starts with it followed by a space (`maxmemory 2mb`),
+    or calls it as a function anywhere (`select ext_fn(1);`)."""
     for n in names:
         for sp in spans:
-            if sp == n or sp.startswith(n + " "):
+            if sp == n or sp.startswith(n + " ") or n in calls(sp):
                 return True
     return False
 
@@ -100,8 +110,8 @@ def mentioned(names, spans):
 def mention_index(pages):
     """span word-prefix -> pages, so a lookup replaces the scan in mentioned().
 
-    A span "sentinel master <name>" adds "sentinel", "sentinel master" and the whole span:
-    exactly the names for which mentioned() is true (equal, or a prefix followed by a space).
+    A span "sentinel master <name>" adds "sentinel", "sentinel master" and the whole span, plus
+    any name it calls as a function: exactly the names for which mentioned() is true.
     """
     index = defaultdict(set)
     for page, (_, spans) in pages.items():
@@ -110,6 +120,8 @@ def mention_index(pages):
             for word in sp.split(" "):
                 prefix = word if prefix is None else prefix + " " + word
                 index[prefix].add(page)
+            for name in calls(sp):
+                index[name].add(page)
     return index
 
 

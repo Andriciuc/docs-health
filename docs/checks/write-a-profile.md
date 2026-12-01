@@ -60,6 +60,7 @@ Profile-level keys: `name`, `code.sparse`, `docs.page_globs` / `ignore_globs` / 
 Tips:
 
 - Run it locally against a checkout first, and open `items.csv`. If items are missing or wrong, fix the pattern before trusting any gaps.
+- With `mention: true`, a code span counts when it is the name, starts with it (`maxmemory 2mb`), or calls it as a function anywhere (`SELECT ext_verify_key();`), so SQL and API examples count as mentions.
 - Keep regexes anchored to how items are declared, not just to their name, or comments and tests will match too.
 - A profile can't run code. Templates only substitute fields, and `checks` come from a fixed list. Profiles from untrusted sources are still worth reading before you run them.
 
