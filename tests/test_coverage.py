@@ -76,6 +76,16 @@ class CoverageTest(unittest.TestCase):
         self.assertIn("'newgroup'", summary)  # missing from groups.json
 
 
+class HeadingMatchTest(unittest.TestCase):
+    def test_whole_name(self):
+        page = Path(tempfile.mkdtemp()) / "p.md"
+        page.write_text("# ext_add_file\n\n## Reply (RESP3)\n\n## pg.cipher\n", encoding="utf-8")
+        self.assertTrue(docs_coverage.has_heading(page, "ext_add_file"))
+        self.assertFalse(docs_coverage.has_heading(page, "ext_add"))
+        self.assertTrue(docs_coverage.has_heading(page, "reply"))
+        self.assertFalse(docs_coverage.has_heading(page, "pg"))
+
+
 class MentionIndexTest(unittest.TestCase):
     def test_index_matches_mentioned(self):
         pages = {"a.md": ([], {"sentinel master <name>", "maxmemory 2mb"}), "b.md": ([], {"sentinel", "port"})}
