@@ -248,7 +248,7 @@ def extract(profile, code):
                 row["expected_page"] = render(expect["page"], vals)
                 when = heading.get("when_field")
                 if heading.get("text") and (not when or vals.get(when) not in (None, "", [], {})):
-                    row["require_heading"] = heading["text"]
+                    row["require_heading"] = render(heading["text"], vals)
             if also:
                 col = also.get("column", "also_in")
                 aliases = [a for a in row["aliases"].split(";") if a]

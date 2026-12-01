@@ -51,6 +51,30 @@ class GenericProfileTest(unittest.TestCase):
             self.assertTrue((self.out / f).exists(), f)
 
 
+class HeadingTemplateTest(unittest.TestCase):
+    """heading.text is a template, so one reference page can hold a heading per item."""
+
+    def test_heading_per_item_on_shared_page(self):
+        base = Path(tempfile.mkdtemp())
+        (base / "code").mkdir()
+        (base / "code" / "api.sql").write_text(
+            "CREATE FUNCTION ext_add(x int);\nCREATE FUNCTION ext_add_file(x int);\nCREATE FUNCTION ext_drop(x int);\n",
+            encoding="utf-8")
+        (base / "docs").mkdir()
+        (base / "docs" / "functions.md").write_text(
+            "# Functions\n\n## ext_add_file\n\nText.\n\n## ext_drop\n\nText.\n", encoding="utf-8")
+        profile = write_profile(
+            "name: t\nitems:\n  - kind: function\n    source: regex\n    files: ['*.sql']\n"
+            "    pattern: 'CREATE FUNCTION (?P<name>ext_\w+)\('\n"
+            "    expect: { page: functions.md, heading: { text: '{name}' } }\n")
+        _, _, rows, _ = pc.run(str(profile), base / "code", base / "docs", base / "out")
+        r = {row["id"]: row for row in rows}
+        self.assertEqual(r["ext_add_file"]["require_heading"], "ext_add_file")
+        self.assertEqual(r["ext_add_file"]["status"], "documented")
+        self.assertEqual(r["ext_drop"]["status"], "documented")
+        self.assertEqual(r["ext_add"]["status"], "missing_heading")  # "## ext_add_file" is not a heading for ext_add
+
+
 class ProfileSafetyTest(unittest.TestCase):
     def bad(self, text, msg):
         with self.assertRaises(pc.ProfileError) as cm:
