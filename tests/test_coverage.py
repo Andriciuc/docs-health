@@ -78,11 +78,20 @@ class CoverageTest(unittest.TestCase):
 
 class MentionIndexTest(unittest.TestCase):
     def test_index_matches_mentioned(self):
-        pages = {"a.md": ([], {"sentinel master <name>", "maxmemory 2mb"}), "b.md": ([], {"sentinel", "port"})}
+        pages = {"a.md": ([], {"sentinel master <name>", "maxmemory 2mb"}), "b.md": ([], {"sentinel", "port"}),
+                 "c.md": ([], {"select ext_verify(); select * from ext.list_all ('x');", "my_ext_add(1)"})}
         index = docs_coverage.mention_index(pages)
-        for name in ("sentinel", "sentinel master", "sentinel master <name>", "maxmemory", "max", "master", "port"):
+        for name in ("sentinel", "sentinel master", "sentinel master <name>", "maxmemory", "max", "master", "port",
+                     "ext_verify", "ext.list_all", "ext_add", "my_ext_add", "select", "from"):
             expected = {p for p, (_, spans) in pages.items() if docs_coverage.mentioned({name}, spans)}
             self.assertEqual(index.get(name, set()), expected, name)
+
+    def test_function_calls_count(self):
+        spans = {"select ext_verify();", "select * from ext.list_all ('x');", "my_ext_add(1)"}
+        self.assertTrue(docs_coverage.mentioned({"ext_verify"}, spans))
+        self.assertTrue(docs_coverage.mentioned({"ext.list_all"}, spans))
+        self.assertFalse(docs_coverage.mentioned({"ext_add"}, spans))   # only part of my_ext_add
+        self.assertFalse(docs_coverage.mentioned({"from"}, spans))      # a word, not a call
 
 
 if __name__ == "__main__":
