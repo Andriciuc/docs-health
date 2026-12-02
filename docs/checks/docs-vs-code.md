@@ -11,6 +11,8 @@ python scripts/profile_coverage.py valkey --code ../valkey --docs ../valkey-doc 
 
 `valkey` is the built-in profile (`profiles/valkey.yml`). Pass a path instead to use your own: `python scripts/profile_coverage.py ./my-profile.yml --code … --docs …`.
 
+An item can need its own page, a heading (on its own page, or a heading per item on a shared reference page), or a mention: its name in code formatting, including a function call inside an example such as `SELECT ext_fn();`. [Write a profile](write-a-profile.md) has the details.
+
 | File | Contents |
 |---|---|
 | `items.csv` | Everything the profile extracted from the code |

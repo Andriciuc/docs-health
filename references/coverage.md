@@ -80,6 +80,6 @@ The format is documented in `docs/checks/write-a-profile.md` (also at https://an
 ## Limits
 
 - Presence only: a page existing and mentioning the item says nothing about whether the prose is correct.
-- Mentions need code formatting (backticks, fenced code, bold). An item named only in plain prose counts as not mentioned.
+- Mentions need code formatting (backticks, fenced code, bold): the name on its own, at the start of a span (`maxmemory 2mb`), or called as a function anywhere in it (`SELECT ext_fn();`). An item named only in plain prose, or mid-line without a call (`SET ext.mode = on`), counts as not mentioned.
 - Regex profiles find only what's written literally in the code. Names built by macros or at runtime are missed; check `items.csv` against an independent count.
 - The reverse check only sees names its `docs_names` pattern matches. A broad pattern also matches things that aren't items (file names, other projects' functions); keep it anchored on the project's prefix.
