@@ -3,7 +3,7 @@ title: "Contributing to docs-health"
 description: "How to contribute to docs-health: the security and quality checks on every PR, how to run them locally, Dependabot, and the license."
 ---
 
-Issues and PRs are welcome. Keep each change type in its own commit (scripts, references, skill instructions). For script changes, include before/after numbers from a real repo.
+Issues and PRs are welcome. Keep each change type in its own commit (scripts, references, skill instructions). For script changes, include before/after numbers from a real repo. The PR and code conventions are in [`CLAUDE.md`](https://github.com/Andriciuc/docs-health/blob/main/CLAUDE.md), and notable changes go in [`CHANGELOG.md`](https://github.com/Andriciuc/docs-health/blob/main/CHANGELOG.md).
 
 ## Checks on every PR
 

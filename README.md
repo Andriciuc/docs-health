@@ -53,7 +53,7 @@ Commands: `docs-health-inventory`, `-compare`, `-coverage`, `-items-coverage`, `
 | [Known limits](https://andriciuc.github.io/docs-health/limits/) | What the heuristics can miss |
 | [Security](SECURITY.md) | What the workflows can access, and how to report a problem |
 
-The site's source is in [`docs/`](docs/). Edit it there; `pages.yml` publishes every merge to `main`.
+The site's source is in [`docs/`](docs/). Edit it there; `pages.yml` publishes it whenever a merge to `main` changes the docs. Changes per release are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Contributing and license
 
@@ -66,6 +66,6 @@ Issues and PRs are welcome. Every PR runs these checks, and a finding fails the 
 - **Docs build**: a strict MkDocs build plus docs-health's own metadata check.
 - **Smoke runs**: both reusable workflows run against valkey-doc and valkey.
 
-Dependabot opens one PR a month to bump the pinned versions. More in [Contributing](https://andriciuc.github.io/docs-health/contributing/).
+Dependabot opens one PR a month to bump the pinned versions. PR and code conventions are in [CLAUDE.md](CLAUDE.md). More in [Contributing](https://andriciuc.github.io/docs-health/contributing/).
 
 Apache License 2.0. See [LICENSE](LICENSE).
