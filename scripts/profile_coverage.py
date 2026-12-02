@@ -14,6 +14,8 @@ code into items, then runs docs_coverage.py's matcher on the docs.
 Writes to --out (default ./docs-coverage):
   items.csv             every extracted item (common items format)
   coverage.csv, orphans.csv, coverage_summary.md   from docs_coverage.py
+  unknown_names.csv     names in the docs that look like an item but aren't in the code
+                        (only for items with docs_names; also listed in coverage_summary.md)
   plus the output of any checks the profile lists (e.g. valkey_nav)
 
 Profile reference: docs/checks/write-a-profile.md. Example: profiles/valkey.yml.
@@ -22,7 +24,7 @@ Safety: globs must be relative and stay inside the code/docs folders; templates
 only substitute {field} values (no expressions); checks come from a fixed list.
 Stdlib + PyYAML.
 """
-import argparse, json, re, sys
+import argparse, fnmatch, json, re, sys
 from pathlib import Path
 
 import yaml
@@ -116,6 +118,15 @@ def load_profile(path):
                 raise ProfileError(f"{where}.skip_when[{j}]: must be a mapping")
             if "matches" in rule:
                 check_regex(rule["matches"], f"{where}.skip_when[{j}]")
+        names = it.get("docs_names")
+        if names is not None:
+            if not isinstance(names, dict) or not names.get("pattern"):
+                raise ProfileError(f"{where}.docs_names: needs 'pattern'")
+            check_regex(names["pattern"], f"{where}.docs_names")
+            if not isinstance(names.get("ignore", []), list):
+                raise ProfileError(f"{where}.docs_names: ignore must be a list of names")
+            for g in names.get("exclude", []) or []:
+                safe_glob(g)
     docs = data.get("docs") or {}
     for key in ("mention_globs", "exclude_globs", "ignore_globs"):
         for g in docs.get(key, []) or []:
@@ -267,6 +278,74 @@ def write_items(items, path):
         w.writerows(items)
 
 
+# ---------- names in the docs that aren't in the code ----------
+
+PLACEHOLDER_NEXT = "<{[*("
+
+
+def is_placeholder(name, next_char, known):
+    """`ext_set_<type>` or `ext_set_(a/b)`: the start of a known name, cut off by a placeholder."""
+    cut = name.endswith(("_", ".", "-")) or (next_char != "" and next_char in PLACEHOLDER_NEXT)
+    return cut and any(k.startswith(name) for k in known)
+
+
+def unknown_names(profile, items, docs, globs, exclude, max_refs=5):
+    """Find names in the docs that look like an item (docs_names.pattern) but match no item from the code.
+
+    Returns rows: kind, name, refs (page:line, first max_refs), count. Known names are every
+    item's id, name and aliases of any kind. A name is reported once, under the first kind whose pattern finds it.
+    """
+    specs = [(s["kind"], re.compile(s["docs_names"]["pattern"]),
+              {str(x).lower() for x in s["docs_names"].get("ignore", [])}, s["docs_names"].get("exclude") or [])
+             for s in profile["items"] if s.get("docs_names")]
+    if not specs:
+        return []
+    known = set()
+    for it in items:
+        known |= {it["id"].lower(), it["name"].lower()} | {a.lower() for a in it["aliases"].split(";") if a}
+    docs = Path(docs)
+    found, kind_of = {}, {}
+    seen_pages = set()
+    for g in globs:
+        for f in safeio.files(docs, g):
+            rel = f.relative_to(docs).as_posix()
+            if rel in seen_pages or any(fnmatch.fnmatch(rel, x) for x in exclude):
+                continue
+            seen_pages.add(rel)
+            for n, line in enumerate(safeio.read_text(f).splitlines(), 1):
+                for kind, pat, ignore, skip_pages in specs:
+                    if any(fnmatch.fnmatch(rel, x) for x in skip_pages):
+                        continue
+                    for m in pat.finditer(line):
+                        group = 1 if m.groups() else 0
+                        name = m.group(group).lower()
+                        if not name or name in known or name in ignore:
+                            continue
+                        if is_placeholder(name, line[m.end(group):m.end(group) + 1], known):
+                            continue
+                        kind_of.setdefault(name, kind)
+                        if kind_of[name] == kind:
+                            refs = found.setdefault(name, [])
+                            if f"{rel}:{n}" not in refs:
+                                refs.append(f"{rel}:{n}")
+    return [{"kind": kind_of[name], "name": name, "refs": "; ".join(refs[:max_refs]), "count": len(refs)}
+            for name, refs in sorted(found.items(), key=lambda x: (kind_of[x[0]], x[0]))]
+
+
+def write_unknown(rows, out):
+    with open(out / "unknown_names.csv", "w", newline="", encoding="utf-8") as f:
+        w = safeio.DictWriter(f, fieldnames=["kind", "name", "refs", "count"])
+        w.writeheader()
+        w.writerows(rows)
+    if rows:
+        lines = [f"\n## Names in the docs that aren't in the code ({len(rows)})\n",
+                 "Each looks like an item but matches none in the code: a typo, a renamed item, or one that was removed.\n"]
+        lines += [f"- {r['kind']} `{r['name']}`: {r['refs']}" + (f" (+{r['count'] - 5} more)" if r["count"] > 5 else "")
+                  for r in rows]
+        with open(out / "coverage_summary.md", "a", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+
+
 # ---------- checks (fixed list; profiles can only name these) ----------
 
 def _valkey_nav(docs, items_csv, out):
@@ -302,6 +381,8 @@ def run(profile_spec, code, docs, out):
     rows, orphans = docs_coverage.run(docs_coverage.read_items([out / "items.csv"]), docs, out, page_globs,
                                  d.get("ignore_globs") or [], d.get("mention_globs") or ["**/*.md"],
                                  d.get("exclude_globs") or [], adjust=adjust)
+    unknown = unknown_names(profile, items, docs, d.get("mention_globs") or ["**/*.md"], d.get("exclude_globs") or [])
+    write_unknown(unknown, out)
     for name in profile.get("checks") or []:
         CHECKS[name](Path(docs), out / "items.csv", out)
     return profile, items, rows, orphans
@@ -330,7 +411,13 @@ def main(argv=None):
         sys.exit(f"profile error: {e}")
     from collections import Counter
     sys.stderr.write(f"profile {prof.get('name', a.profile)}: {len(items)} items "
-                     f"{dict(Counter(r['status'] for r in rows))}; orphan pages: {len(orphans)}; wrote {a.out}/\n")
+                     f"{dict(Counter(r['status'] for r in rows))}; orphan pages: {len(orphans)}; "
+                     f"unknown names: {count_rows(Path(a.out) / 'unknown_names.csv')}; wrote {a.out}/\n")
+
+
+def count_rows(path):
+    with open(path, encoding="utf-8") as f:
+        return max(sum(1 for _ in f) - 1, 0)
 
 
 if __name__ == "__main__":
