@@ -27,6 +27,8 @@ Code is the list of things that should be documented. A profile (`profiles/*.yml
 
 Statuses: `documented`, `missing_heading`, `undocumented`, `no_page_mentioned` (no page of its own but covered in another page), `mentioned`, `not_mentioned`, `documented_elsewhere` (found in a code-side reference file the profile marks with `also_in.counts_as_documented`, e.g. `valkey.conf`), `skipped`. Pages under `--page-glob` with no matching item go to `orphans.csv` (`no_source`, or `source_not_scanned` when they match `--ignore-glob`).
 
+The reverse check runs for item kinds with `docs_names`. Names in the docs that match that kind's pattern but no item from the code go to `unknown_names.csv` (`kind`, `name`, `refs` as `page:line`, `count`) and to a section of `coverage_summary.md`.
+
 ## Running it
 
 ```bash
@@ -35,7 +37,7 @@ python $S/profile_coverage.py valkey --code valkey --docs valkey-doc --out cov  
 python $S/profile_coverage.py ./their-profile.yml --code CODE --docs DOCS --out cov    # user's profile
 ```
 
-Outputs: `items.csv`, `coverage.csv`, `orphans.csv`, `coverage_summary.md`, plus the output of any `checks` (Valkey: `nav_coverage.csv`, `nav_summary.md`). After writing the report (`cov/coverage-report.md`), compile the folder into one page:
+Outputs: `items.csv`, `coverage.csv`, `orphans.csv`, `unknown_names.csv`, `coverage_summary.md`, plus the output of any `checks` (Valkey: `nav_coverage.csv`, `nav_summary.md`). After writing the report (`cov/coverage-report.md`), compile the folder into one page:
 
 ```bash
 python $S/html_report.py cov --title "Docs vs code coverage"   # writes cov/report.html
@@ -53,12 +55,13 @@ Open the source behind each class of finding before reporting it:
 - `deprecated_in_use`: read the surrounding text. Docs explaining a rename on purpose are fine. Docs teaching the old name as the main one are not.
 - Config `not_mentioned`: informational only. For Valkey, `valkey.conf` is the config reference, so check `in_conf` first. Only `in_conf=no` is a real gap.
 - Orphans `no_source`: usually module commands whose JSON wasn't extracted (find the prefix, add `--ignore-glob`) or a command that was removed or renamed.
+- Unknown names: open each `page:line`. Grep the code and its history (`git log -S NAME`) to tell a typo from a rename or a removal, and check whether the page explains the change on purpose (an upgrade guide). Names that are correct but not in the code (file names, other projects' functions) go into the profile's `docs_names.ignore`, not the report.
 
 ## Reporting
 
 Lead with code-side gaps, because they're the least arguable:
 1. Released items with no docs (group by feature: a new data type is one finding, not 12).
-2. Deprecated names the docs still teach as primary.
+2. Deprecated names the docs still teach as primary, and names in the docs that the code doesn't have (`unknown_names.csv`). These are usually wrong instructions, so they rank high.
 3. Missing required sections on recent pages.
 4. Website-facing metadata gaps (`groups.json`, menu groups).
 
@@ -70,11 +73,13 @@ The format is documented in `docs/checks/write-a-profile.md` (also at https://an
 1. Find how items are declared in the code: a registration call (`DefineCustomIntVariable("…"`), a table, a file per item, an OpenAPI or JSON list. Anchor the regex on that declaration, not on the bare name.
 2. Pick the docs expectation: its own page (`expect.page`) for reference items with one page each, otherwise a mention (`expect.mention`).
 3. Add `skip_when` for items the code marks as internal, and `also_in` when the code ships its own reference file (a sample config).
-4. Run it, open `items.csv`, and check the count against something independent (a grep, the release notes). Fix the profile before reporting gaps.
-5. Add the profile to the user's repo (e.g. `.github/docs-health/<project>.yml`) and pass it to the workflow as `profile: ./.github/docs-health/<project>.yml`.
+4. For kinds with a distinctive prefix, add `docs_names` with a pattern for how the name appears in the docs, and `exclude` the release notes.
+5. Run it, open `items.csv`, and check the count against something independent (a grep, the release notes). Fix the profile before reporting gaps.
+6. Add the profile to the user's repo (e.g. `.github/docs-health/<project>.yml`) and pass it to the workflow as `profile: ./.github/docs-health/<project>.yml`.
 
 ## Limits
 
 - Presence only: a page existing and mentioning the item says nothing about whether the prose is correct.
 - Mentions need code formatting (backticks, fenced code, bold). An item named only in plain prose counts as not mentioned.
 - Regex profiles find only what's written literally in the code. Names built by macros or at runtime are missed; check `items.csv` against an independent count.
+- The reverse check only sees names its `docs_names` pattern matches. A broad pattern also matches things that aren't items (file names, other projects' functions); keep it anchored on the project's prefix.

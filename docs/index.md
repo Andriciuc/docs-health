@@ -19,7 +19,7 @@ It's built for MkDocs and plain-Markdown doc repos, such as Percona Distribution
 | "Restructure the nav" / "merge these pages" | Proposed nav YAML, a mapping table, redirect maps, and a migration procedure |
 | "Define topic types / front matter / reuse" | Content model: types, templates, front matter schema, snippet and variable strategy |
 | "Which pages matter most?" with a GA4 or Search Console export | Analytics joined to the inventory, a traffic × issue priority list, and dead URLs that need redirects |
-| "Check the docs against the code" (any project, via a profile; Valkey built in) | Commands, settings or other items with no docs, pages for removed items, missing Reply sections, deprecated names still taught, menu and group gaps |
+| "Check the docs against the code" (any project, via a profile; Valkey built in) | Commands, settings or other items with no docs, pages for removed items, missing Reply sections, deprecated names still taught, names in the docs that don't exist in the code, menu and group gaps |
 | "Run this every month" / "compare `unstable` and the latest tag on GitHub" | Reusable GitHub workflows for coverage and compare, with your own pairs: a run summary, a `report.html` artifact, and optionally one issue per pair. See [GitHub workflows](workflows.md) |
 | "Check our titles and descriptions" / "SEO pass" | A separate metadata report: whether the build emits titles and descriptions, missing, duplicate and UI-label titles, H1 problems, boilerplate prefixes, and proposed rewrites for the top pages, checked against Google Search Central rules |
 

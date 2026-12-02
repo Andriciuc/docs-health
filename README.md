@@ -2,7 +2,7 @@
 
 **Documentation: https://andriciuc.github.io/docs-health/**
 
-A Claude skill and set of GitHub workflows that treat a docs-as-code set as a dataset. They inventory every page, measure freshness, links, nav coverage and duplication, check the docs against the code they describe, and audit SEO metadata. The numbers then become a ranked review, which a separate reviewer agent checks.
+A Claude skill and set of GitHub workflows that treat a docs-as-code set as a dataset. They inventory every page, measure freshness, links, nav coverage and duplication, check the docs against the code they describe in both directions (what the docs miss, and names in the docs that the code doesn't have), and audit SEO metadata. The numbers then become a ranked review, which a separate reviewer agent checks.
 
 In short: a check-up for documentation. It reads your doc pages and the code they describe, then lists what's missing, outdated, broken or hard to find. A person decides what to fix.
 
@@ -45,7 +45,7 @@ Commands: `docs-health-inventory`, `-compare`, `-coverage`, `-items-coverage`, `
 | [Get started](https://andriciuc.github.io/docs-health/get-started/) | Install, requirements, repository layout |
 | [Using it with Claude](https://andriciuc.github.io/docs-health/using-with-claude/) | Example prompts and the steps of a run |
 | [Audit and compare](https://andriciuc.github.io/docs-health/checks/audit-and-compare/) | Inventory, comparisons, analytics joins |
-| [Docs vs code](https://andriciuc.github.io/docs-health/checks/docs-vs-code/) | Coverage with profiles |
+| [Docs vs code](https://andriciuc.github.io/docs-health/checks/docs-vs-code/) | Coverage with profiles, and names in the docs that aren't in the code |
 | [Write a profile](https://andriciuc.github.io/docs-health/checks/write-a-profile/) | Make coverage work for your project |
 | [Metadata and SEO](https://andriciuc.github.io/docs-health/checks/metadata-seo/) | Titles, descriptions, H1s |
 | [HTML report](https://andriciuc.github.io/docs-health/checks/html-report/) | One shareable page per scan |

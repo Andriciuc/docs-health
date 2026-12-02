@@ -54,6 +54,7 @@ Item keys:
 | `skip_when` | List of conditions that mark an item as not meant to be documented: `{field, contains}`, `{field, equals}` or `{field, matches}`, plus an optional `reason` |
 | `expect` | `{mention: true}`: must appear in code formatting (backticks, code block or bold) in `mention_globs`. Or `{page: "…{id}…"}`: needs a page, optionally with `heading: {text, when_field}`. The page must have a heading that starts with `text` as a whole name (`Reply` matches "Reply (RESP3)"; `ext_add` doesn't match "ext_add_file"). `text` is a template, so several items can share one reference page with a heading each: `{page: "functions.md", heading: {text: "{name}"}}` |
 | `also_in` | A code-side reference file to look in too (`files`, `pattern` with one group, `column`). With `counts_as_documented: true`, an item found there but not in the docs is `documented_elsewhere` instead of a gap |
+| `docs_names` | The reverse check. `pattern` is a regex for what a name of this kind looks like in the docs; the first group, or the whole match, is the name. Matches that aren't items go to `unknown_names.csv`. Optional: `ignore` (names to accept) and `exclude` (page globs to skip, such as release notes). See [Names in the docs that aren't in the code](docs-vs-code.md#names-in-the-docs-that-arent-in-the-code) |
 
 Profile-level keys: `name`, `code.sparse`, `docs.page_globs` / `ignore_globs` / `mention_globs` / `exclude_globs`, and `checks` (extra built-in checks; currently only `valkey_nav`).
 
@@ -63,5 +64,6 @@ Tips:
 - With `mention: true`, a code span counts when it is the name, starts with it (`maxmemory 2mb`), or calls it as a function anywhere (`SELECT ext_verify_key();`), so SQL and API examples count as mentions.
 - Keep regexes anchored to how items are declared, not just to their name, or comments and tests will match too.
 - A profile can't run code. Templates only substitute fields, and `checks` come from a fixed list. Profiles from untrusted sources are still worth reading before you run them.
+- Add `docs_names` once the forward check is clean. Start with the kinds that have a distinctive prefix (settings, functions), and read every finding: a few will be names that are right but not in the code, and belong in `ignore`.
 
 Run the tests with `python -m unittest discover -s tests`.
