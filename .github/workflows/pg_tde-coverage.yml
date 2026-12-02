@@ -1,0 +1,62 @@
+# This repo's runs for Percona pg_tde (docs and code both in percona/pg_tde):
+#   coverage: docs main vs code main, and vs the latest X.Y.Z tag (built-in "pg_tde" profile)
+#   compare:  docs on the release branch vs docs on main
+# Monthly, plus on demand from Actions > pg_tde docs coverage > Run workflow.
+# Read-only on percona/pg_tde; report issues open here, assigned to the owner.
+name: pg_tde docs coverage
+
+on:
+  schedule:
+    - cron: "23 6 1 * *"   # 06:23 UTC on the 1st of every month
+  workflow_dispatch:
+    inputs:
+      docs_ref:
+        description: pg_tde docs branch, tag or commit
+        default: main
+      code_ref:
+        description: pg_tde code ref to check against (empty = both presets main + latest-tag)
+        default: ""
+      release_branch:
+        description: Release branch to compare the docs with
+        default: release-2.3
+      open_issue:
+        description: Open report issues
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  coverage:
+    permissions:
+      contents: read
+      issues: write
+    strategy:
+      fail-fast: false
+      matrix:
+        code_ref: ${{ fromJSON(inputs.code_ref && format('["{0}"]', inputs.code_ref) || '["main", "latest-tag"]') }}
+    uses: ./.github/workflows/docs-coverage.yml
+    with:
+      profile: pg_tde
+      docs_repo: percona/pg_tde
+      docs_ref: ${{ inputs.docs_ref || 'main' }}
+      code_repo: percona/pg_tde
+      code_ref: ${{ matrix.code_ref }}
+      open_issue: ${{ github.event_name == 'schedule' || inputs.open_issue }}
+      assignee: Andriciuc
+      skill_ref: ${{ github.sha }}
+
+  compare:
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/docs-compare.yml
+    with:
+      a_repo: percona/pg_tde
+      a_ref: ${{ inputs.release_branch || 'release-2.3' }}
+      b_ref: ${{ inputs.docs_ref || 'main' }}
+      name: pg_tde docs release vs main
+      inventory_args: "--config documentation/mkdocs.yml"
+      open_issue: ${{ github.event_name == 'schedule' || inputs.open_issue }}
+      assignee: Andriciuc
+      skill_ref: ${{ github.sha }}

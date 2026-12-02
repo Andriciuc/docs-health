@@ -112,6 +112,7 @@ class ProfileSafetyTest(unittest.TestCase):
 
     def test_builtin_resolution(self):
         self.assertEqual(pc.resolve_profile("valkey").name, "valkey.yml")
+        self.assertEqual(pc.load_profile(pc.resolve_profile("pg_tde"))["name"], "pg_tde")
         with self.assertRaises(pc.ProfileError):
             pc.resolve_profile("../valkey")
         with self.assertRaises(pc.ProfileError):

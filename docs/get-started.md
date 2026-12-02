@@ -134,11 +134,13 @@ scripts/
     valkey_nav.py         Optional Valkey-only check: nav.yml / modules-nav / groups.json vs command groups
 profiles/
   valkey.yml              Built-in profile: valkey commands and config vs valkey-doc
+  pg_tde.yml              Built-in profile: pg_tde settings, SQL functions and CLI tools vs its docs
 tests/                    Fixtures, unit tests and security regression tests
 .github/workflows/
   docs-coverage.yml       Reusable: docs vs code, for any pair you define
   docs-compare.yml        Reusable: doc set A vs doc set B, for any pair you define
   valkey-coverage.yml     This repo's runs: valkey-doc vs valkey unstable and vs the latest tag
+  pg_tde-coverage.yml     This repo's runs: pg_tde docs vs its code, and release-branch docs vs main
   ci.yml                  Tests, a strict docs build, and smoke runs of both reusable workflows on every PR
   pages.yml               Builds and publishes this site when a push to main changes the docs
 examples/

@@ -73,3 +73,5 @@ Notes:
 ## This repo's runs
 
 `.github/workflows/valkey-coverage.yml` checks `valkey-io/valkey-doc@main` against `valkey-io/valkey@unstable` and `@latest-tag` on the 1st of each month, and keeps one report issue per pair, assigned to the owner. Run it on demand from Actions → **Valkey docs coverage** → **Run workflow**: leave `code_ref` empty for both presets, or enter any branch, tag or `latest-tag`. It only reads the valkey-io repos.
+
+`.github/workflows/pg_tde-coverage.yml` does the same for Percona pg_tde, whose docs and code share `percona/pg_tde`. It checks the docs on `main` against the code on `main` and on the latest tag, using the built-in `pg_tde` profile, and compares the docs on the release branch with `main`. It runs on the 1st of each month, or on demand from Actions → **pg_tde docs coverage** → **Run workflow**, where you can set the docs ref, a code ref, the release branch to compare, and whether to open report issues (off by default for manual runs).
