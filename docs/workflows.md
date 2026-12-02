@@ -63,7 +63,7 @@ Notes:
     - `@v1.0.0`: a fixed release. Update when you choose.
     - `@<commit-sha>`: the strictest pin. A tag can be moved; a SHA cannot.
     - `@main`: unreleased work. Every change here reaches your runs without review.
-- Releases and changes: [GitHub releases](https://github.com/Andriciuc/docs-health/releases).
+- Releases and changes: [GitHub releases](https://github.com/Andriciuc/docs-health/releases) and the [changelog](https://github.com/Andriciuc/docs-health/blob/main/CHANGELOG.md).
 - The calling workflow needs `contents: read`, plus `issues: write` only if `open_issue` is true.
 - Forks have Issues off by default, so turn them on or leave `open_issue: false`.
 - Organizations may only allow actions from their own repos. An admin has to allow `Andriciuc/docs-health`.
