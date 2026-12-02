@@ -1,0 +1,35 @@
+# Built-in profile: percona/pg_tde. Docs and code are in the same repo (docs in documentation/).
+# Settings need a heading on variables.md; SQL functions and CLI tools need a mention;
+# docs_names reports pg_tde.* settings and pg_tde_*() calls in the docs that aren't in the code.
+name: pg_tde
+code:
+  sparse: [src/pg_tde_guc.c, "pg_tde--*.sql", meson.build]   # all the workflow checks out from the code side
+docs:
+  mention_globs: ["documentation/docs/**/*.md"]
+items:
+  # Settings (GUCs): each needs a "## pg_tde.x" heading on variables.md.
+  - kind: setting
+    source: regex
+    files: [src/pg_tde_guc.c]
+    pattern: 'DefineCustom\w+Variable\(\s*"(?P<name>pg_tde\.[a-z_]+)"'
+    expect: { page: "documentation/docs/variables.md", heading: { text: "{name}" } }
+    docs_names: { pattern: '(?<![\w.])pg_tde\.[a-z_]+', exclude: ['documentation/docs/release-notes/**'] }
+
+  # SQL functions from the install and upgrade scripts: each must appear in code formatting,
+  # usually in a SELECT example.
+  - kind: function
+    source: regex
+    files: ["pg_tde--*.sql"]
+    pattern: 'CREATE (?:OR REPLACE )?FUNCTION\s+(?P<name>pg_tde\w+)\s*\('
+    flags: [IGNORECASE, MULTILINE]
+    skip_when:
+      - { field: name, matches: '^(pg_tde_ddl_command_\w+|pg_tdeam_handler|pg_tde_extension_initialize)$', reason: internal }
+    expect: { mention: true }
+    docs_names: { pattern: '(?<![\w.])(pg_tde_\w+)\s*\(', exclude: ['documentation/docs/release-notes/**'] }
+
+  # Command-line tools built by meson.
+  - kind: tool
+    source: regex
+    files: [meson.build]
+    pattern: "^executable\\('(?P<name>pg_tde_\\w+)'"
+    expect: { mention: true }

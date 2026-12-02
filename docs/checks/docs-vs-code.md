@@ -9,7 +9,7 @@ This check uses the code as the list of things the docs should cover. A profile 
 python scripts/profile_coverage.py valkey --code ../valkey --docs ../valkey-doc --out cov
 ```
 
-`valkey` is the built-in profile (`profiles/valkey.yml`). Pass a path instead to use your own: `python scripts/profile_coverage.py ./my-profile.yml --code … --docs …`.
+`valkey` is a built-in profile (`profiles/valkey.yml`), and so is `pg_tde` (`profiles/pg_tde.yml`, for Percona pg_tde, whose docs and code share one repo: pass the same checkout as `--code` and `--docs`). Pass a path instead to use your own: `python scripts/profile_coverage.py ./my-profile.yml --code … --docs …`.
 
 An item can need its own page, a heading (on its own page, or a heading per item on a shared reference page), or a mention: its name in code formatting, including a function call inside an example such as `SELECT ext_fn();`. [Write a profile](write-a-profile.md) has the details.
 
