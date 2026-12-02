@@ -20,7 +20,7 @@ Run these before opening a PR:
 
 ```bash
 pip install -r requirements-ci.txt
-ruff check scripts tests
+ruff format --check scripts tests && ruff check scripts tests
 python -m coverage run --source=scripts -m unittest discover -s tests && python -m coverage report
 pipx run zizmor .github
 ```
