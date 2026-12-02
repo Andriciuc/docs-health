@@ -1,6 +1,11 @@
 """Tests for scripts/inventory.py, run in-process on a small MkDocs repo with git history.
 Run: python -m unittest discover -s tests"""
-import csv, json, sys, tempfile, unittest
+
+import csv
+import json
+import sys
+import tempfile
+import unittest
 from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
@@ -49,7 +54,9 @@ class InventoryTest(unittest.TestCase):
         self.assertEqual([b["target"] for b in self.summary["broken_internal"]], ["nope.md"])
         self.assertEqual(self.pages["guide/install.md"]["links_inbound"], "1")
         links = list(csv.DictReader(open(self.out / "links.csv", encoding="utf-8")))
-        self.assertIn({"page": "guide/install.md", "kind": "snippet", "target": "note.md", "scope": "internal", "status": "ok"}, links)
+        self.assertIn(
+            {"page": "guide/install.md", "kind": "snippet", "target": "note.md", "scope": "internal", "status": "ok"}, links
+        )
 
     def test_duplicates(self):
         self.assertEqual(self.summary["duplicate_paragraph_groups"], 1)
@@ -78,8 +85,9 @@ class InventoryTest(unittest.TestCase):
 class RootRelativeLinkTest(unittest.TestCase):
     def test_root_relative_link_resolves_against_docs_dir(self):
         repo = Path(tempfile.mkdtemp())
-        fixture_repo.write(repo, {"docs/index.md": "# Home\n\n[b](/sub/b.md) and [gone](/sub/nope.md)\n",
-                                  "docs/sub/b.md": "# B\n"})
+        fixture_repo.write(
+            repo, {"docs/index.md": "# Home\n\n[b](/sub/b.md) and [gone](/sub/nope.md)\n", "docs/sub/b.md": "# B\n"}
+        )
         _, _, summary = run(repo, "--docs-dir", "docs")
         self.assertEqual([b["target"] for b in summary["broken_internal"]], ["/sub/nope.md"])
 

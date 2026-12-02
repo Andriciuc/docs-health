@@ -1,6 +1,9 @@
 """inventory.py: page history read from git.
 Run: python -m unittest discover -s tests"""
-import sys, tempfile, unittest
+
+import sys
+import tempfile
+import unittest
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "scripts"), str(Path(__file__).resolve().parent)]

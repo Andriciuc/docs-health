@@ -3,7 +3,13 @@
 Importing this sets tempfile.tempdir, so plain tempfile.mkdtemp() calls in the tests need no cleanup
 code of their own.
 """
-import atexit, os, shutil, stat, sys, tempfile
+
+import atexit
+import os
+import shutil
+import stat
+import sys
+import tempfile
 
 ROOT = tempfile.mkdtemp(prefix="docs-health-tests-")
 tempfile.tempdir = ROOT

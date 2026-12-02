@@ -60,8 +60,11 @@ class ReportIssueTest(unittest.TestCase):
         self.assertEqual(result, {"action": "create"})
 
     def test_other_pairs_prs_and_unmarked_issues_ignored(self):
-        others = [issue(1, "open", key="another pair"), {"number": 2, "state": "open", "body": "no marker"},
-                  {**issue(3, "open"), "pull_request": {}}]
+        others = [
+            issue(1, "open", key="another pair"),
+            {"number": 2, "state": "open", "body": "no marker"},
+            {**issue(3, "open"), "pull_request": {}},
+        ]
         result, _ = run(REPORT, others)
         self.assertEqual(result, {"action": "create"})
 
