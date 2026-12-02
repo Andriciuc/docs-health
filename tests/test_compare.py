@@ -1,6 +1,10 @@
 """Tests for scripts/compare.py on two local trees that share git history.
 Run: python -m unittest discover -s tests"""
-import csv, sys, tempfile, unittest
+
+import csv
+import sys
+import tempfile
+import unittest
 from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
@@ -28,8 +32,16 @@ class CompareTest(unittest.TestCase):
 
     def test_page_status(self):
         status = {(r["path_a"] or r["path_b"]): r["status"] for r in rows(self.out / "pages_compare.csv")}
-        self.assertEqual(status, {"guide/install.md": "changed", "index.md": "same", "snippets/note.md": "same",
-                                  "orphan.md": "only_a", "new.md": "only_b"})
+        self.assertEqual(
+            status,
+            {
+                "guide/install.md": "changed",
+                "index.md": "same",
+                "snippets/note.md": "same",
+                "orphan.md": "only_a",
+                "new.md": "only_b",
+            },
+        )
 
     def test_nav(self):
         nav = {(r["status"], r["path"]) for r in rows(self.out / "nav_compare.csv")}
@@ -63,12 +75,14 @@ class RenameSameTitleTest(unittest.TestCase):
         base = Path(tempfile.mkdtemp())
         body = "Install the package, then start the service and check the logs for errors.\n" * 5
         fixture_repo.write(base / "a", {"docs/old/setup.md": "# Setup\n\n" + body})
-        fixture_repo.write(base / "b", {"docs/a/setup.md": "# Setup\n\nSomething else entirely.\n",
-                                        "docs/z/setup.md": "# Setup\n\n" + body})
+        fixture_repo.write(
+            base / "b", {"docs/a/setup.md": "# Setup\n\nSomething else entirely.\n", "docs/z/setup.md": "# Setup\n\n" + body}
+        )
         out = base / "out"
         with redirect_stdout(StringIO()):
-            compare.main([str(base / "a"), str(base / "b"), "--out", str(out), "--work", str(base / "work"),
-                          "--", "--docs-dir", "docs"])
+            compare.main(
+                [str(base / "a"), str(base / "b"), "--out", str(out), "--work", str(base / "work"), "--", "--docs-dir", "docs"]
+            )
         renamed = [(r["path_a"], r["path_b"]) for r in rows(out / "pages_compare.csv") if r["status"] == "renamed"]
         self.assertEqual(renamed, [("old/setup.md", "z/setup.md")])
 

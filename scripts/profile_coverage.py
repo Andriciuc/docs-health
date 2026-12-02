@@ -24,7 +24,12 @@ Safety: globs must be relative and stay inside the code/docs folders; templates
 only substitute {field} values (no expressions); checks come from a fixed list.
 Stdlib + PyYAML.
 """
-import argparse, fnmatch, json, re, sys
+
+import argparse
+import fnmatch
+import json
+import re
+import sys
 from pathlib import Path
 
 import yaml
@@ -36,8 +41,21 @@ sys.path[:0] = [str(HERE), str(HERE / "checks")]
 import docs_coverage  # noqa: E402
 import safeio  # noqa: E402
 
-FIELDS = ["kind", "id", "name", "aliases", "expected_page", "require_heading", "skip_reason",
-          "source_path", "group", "container", "since", "deprecated_since", "replaced_by"]
+FIELDS = [
+    "kind",
+    "id",
+    "name",
+    "aliases",
+    "expected_page",
+    "require_heading",
+    "skip_reason",
+    "source_path",
+    "group",
+    "container",
+    "since",
+    "deprecated_since",
+    "replaced_by",
+]
 SOURCES = ("json", "yaml", "regex")
 REGEX_FLAGS = {"MULTILINE": re.M, "DOTALL": re.S, "IGNORECASE": re.I}
 TEMPLATE = re.compile(r"\{(\w+)\}")
@@ -48,6 +66,7 @@ class ProfileError(ValueError):
 
 
 # ---------- profile loading ----------
+
 
 def resolve_profile(spec):
     p = Path(spec)
@@ -63,8 +82,7 @@ def resolve_profile(spec):
 
 
 def safe_glob(g):
-    if not isinstance(g, str) or not g or g.startswith(("/", "\\")) or re.match(r"^[A-Za-z]:", g) \
-            or ".." in Path(g).parts:
+    if not isinstance(g, str) or not g or g.startswith(("/", "\\")) or re.match(r"^[A-Za-z]:", g) or ".." in Path(g).parts:
         raise ProfileError(f"glob must be relative and stay inside the folder: {g!r}")
     return g
 
@@ -142,6 +160,7 @@ def load_profile(path):
 
 # ---------- extraction ----------
 
+
 def text_of(v):
     if v is None or isinstance(v, (dict,)):
         return ""
@@ -215,12 +234,12 @@ def records(spec, code):
             data = walk(data, spec["each"])
             rows = data if isinstance(data, list) else (list(data.values()) if isinstance(data, dict) else [])
         else:
-            rows = data if isinstance(data, list) else [data]   # a top-level list is one item per entry
+            rows = data if isinstance(data, list) else [data]  # a top-level list is one item per entry
         for row in rows:
             vals = dict(base)
             item = row
             if spec.get("unwrap") == "single-key" and isinstance(row, dict) and len(row) == 1:
-                (key, item), = row.items()
+                ((key, item),) = row.items()
                 vals["key"] = key
             if isinstance(item, dict):
                 for k, v in item.items():
@@ -249,9 +268,14 @@ def extract(profile, code):
             seen.add((spec["kind"], item_id))
             vals["id"] = item_id
             row = dict.fromkeys(FIELDS, "")
-            row.update(kind=spec["kind"], id=item_id, name=render(spec.get("name", "{id}"), vals) or item_id,
-                       aliases=render(spec.get("aliases", ""), vals), source_path=rel,
-                       skip_reason=skip_reason(spec.get("skip_when"), vals))
+            row.update(
+                kind=spec["kind"],
+                id=item_id,
+                name=render(spec.get("name", "{id}"), vals) or item_id,
+                aliases=render(spec.get("aliases", ""), vals),
+                source_path=rel,
+                skip_reason=skip_reason(spec.get("skip_when"), vals),
+            )
             for col, tmpl in (spec.get("fields") or {}).items():
                 if re.fullmatch(r"[A-Za-z0-9_]+", str(col)):
                     row[col] = render(tmpl, vals)
@@ -295,9 +319,16 @@ def unknown_names(profile, items, docs, globs, exclude, max_refs=5):
     Returns rows: kind, name, refs (page:line, first max_refs), count. Known names are every
     item's id, name and aliases of any kind. A name is reported once, under the first kind whose pattern finds it.
     """
-    specs = [(s["kind"], re.compile(s["docs_names"]["pattern"]),
-              {str(x).lower() for x in s["docs_names"].get("ignore", [])}, s["docs_names"].get("exclude") or [])
-             for s in profile["items"] if s.get("docs_names")]
+    specs = [
+        (
+            s["kind"],
+            re.compile(s["docs_names"]["pattern"]),
+            {str(x).lower() for x in s["docs_names"].get("ignore", [])},
+            s["docs_names"].get("exclude") or [],
+        )
+        for s in profile["items"]
+        if s.get("docs_names")
+    ]
     if not specs:
         return []
     known = set()
@@ -321,15 +352,17 @@ def unknown_names(profile, items, docs, globs, exclude, max_refs=5):
                         name = m.group(group).lower()
                         if not name or name in known or name in ignore:
                             continue
-                        if is_placeholder(name, line[m.end(group):m.end(group) + 1], known):
+                        if is_placeholder(name, line[m.end(group) : m.end(group) + 1], known):
                             continue
                         kind_of.setdefault(name, kind)
                         if kind_of[name] == kind:
                             refs = found.setdefault(name, [])
                             if f"{rel}:{n}" not in refs:
                                 refs.append(f"{rel}:{n}")
-    return [{"kind": kind_of[name], "name": name, "refs": "; ".join(refs[:max_refs]), "count": len(refs)}
-            for name, refs in sorted(found.items(), key=lambda x: (kind_of[x[0]], x[0]))]
+    return [
+        {"kind": kind_of[name], "name": name, "refs": "; ".join(refs[:max_refs]), "count": len(refs)}
+        for name, refs in sorted(found.items(), key=lambda x: (kind_of[x[0]], x[0]))
+    ]
 
 
 def write_unknown(rows, out):
@@ -338,18 +371,23 @@ def write_unknown(rows, out):
         w.writeheader()
         w.writerows(rows)
     if rows:
-        lines = [f"\n## Names in the docs that aren't in the code ({len(rows)})\n",
-                 "Each looks like an item but matches none in the code: a typo, a renamed item, or one that was removed.\n"]
-        lines += [f"- {r['kind']} `{r['name']}`: {r['refs']}" + (f" (+{r['count'] - 5} more)" if r["count"] > 5 else "")
-                  for r in rows]
+        lines = [
+            f"\n## Names in the docs that aren't in the code ({len(rows)})\n",
+            "Each looks like an item but matches none in the code: a typo, a renamed item, or one that was removed.\n",
+        ]
+        lines += [
+            f"- {r['kind']} `{r['name']}`: {r['refs']}" + (f" (+{r['count'] - 5} more)" if r["count"] > 5 else "") for r in rows
+        ]
         with open(out / "coverage_summary.md", "a", encoding="utf-8") as f:
             f.write("\n".join(lines) + "\n")
 
 
 # ---------- checks (fixed list; profiles can only name these) ----------
 
+
 def _valkey_nav(docs, items_csv, out):
     import valkey_nav
+
     valkey_nav.main(docs, items_csv, out)
 
 
@@ -378,9 +416,16 @@ def run(profile_spec, code, docs, out):
             r["status"], r["detail"] = "documented_elsewhere", f"in {rule[1]}"
         return r
 
-    rows, orphans = docs_coverage.run(docs_coverage.read_items([out / "items.csv"]), docs, out, page_globs,
-                                 d.get("ignore_globs") or [], d.get("mention_globs") or ["**/*.md"],
-                                 d.get("exclude_globs") or [], adjust=adjust)
+    rows, orphans = docs_coverage.run(
+        docs_coverage.read_items([out / "items.csv"]),
+        docs,
+        out,
+        page_globs,
+        d.get("ignore_globs") or [],
+        d.get("mention_globs") or ["**/*.md"],
+        d.get("exclude_globs") or [],
+        adjust=adjust,
+    )
     unknown = unknown_names(profile, items, docs, d.get("mention_globs") or ["**/*.md"], d.get("exclude_globs") or [])
     write_unknown(unknown, out)
     for name in profile.get("checks") or []:
@@ -410,9 +455,12 @@ def main(argv=None):
     except ProfileError as e:
         sys.exit(f"profile error: {e}")
     from collections import Counter
-    sys.stderr.write(f"profile {prof.get('name', a.profile)}: {len(items)} items "
-                     f"{dict(Counter(r['status'] for r in rows))}; orphan pages: {len(orphans)}; "
-                     f"unknown names: {count_rows(Path(a.out) / 'unknown_names.csv')}; wrote {a.out}/\n")
+
+    sys.stderr.write(
+        f"profile {prof.get('name', a.profile)}: {len(items)} items "
+        f"{dict(Counter(r['status'] for r in rows))}; orphan pages: {len(orphans)}; "
+        f"unknown names: {count_rows(Path(a.out) / 'unknown_names.csv')}; wrote {a.out}/\n"
+    )
 
 
 def count_rows(path):

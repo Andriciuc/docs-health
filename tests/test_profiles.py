@@ -1,5 +1,9 @@
 """Tests for the profile engine (scripts/profile_coverage.py). Run: python -m unittest discover -s tests"""
-import csv, sys, tempfile, unittest
+
+import csv
+import sys
+import tempfile
+import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,7 +34,7 @@ class GenericProfileTest(unittest.TestCase):
 
     def test_deprecated_still_taught(self):
         row = self.r[("setting", "cache.mode")]
-        self.assertEqual(row["deprecated_in_use"], "guides/config.md")   # replacement cache.policy not mentioned
+        self.assertEqual(row["deprecated_in_use"], "guides/config.md")  # replacement cache.policy not mentioned
 
     def test_regex_source_and_also_in(self):
         self.assertEqual(self.r[("flag", "--verbose")]["status"], "mentioned")
@@ -59,14 +63,17 @@ class HeadingTemplateTest(unittest.TestCase):
         (base / "code").mkdir()
         (base / "code" / "api.sql").write_text(
             "CREATE FUNCTION ext_add(x int);\nCREATE FUNCTION ext_add_file(x int);\nCREATE FUNCTION ext_drop(x int);\n",
-            encoding="utf-8")
+            encoding="utf-8",
+        )
         (base / "docs").mkdir()
         (base / "docs" / "functions.md").write_text(
-            "# Functions\n\n## ext_add_file\n\nText.\n\n## ext_drop\n\nText.\n", encoding="utf-8")
+            "# Functions\n\n## ext_add_file\n\nText.\n\n## ext_drop\n\nText.\n", encoding="utf-8"
+        )
         profile = write_profile(
             "name: t\nitems:\n  - kind: function\n    source: regex\n    files: ['*.sql']\n"
             "    pattern: 'CREATE FUNCTION (?P<name>ext_\w+)\('\n"
-            "    expect: { page: functions.md, heading: { text: '{name}' } }\n")
+            "    expect: { page: functions.md, heading: { text: '{name}' } }\n"
+        )
         _, _, rows, _ = pc.run(str(profile), base / "code", base / "docs", base / "out")
         r = {row["id"]: row for row in rows}
         self.assertEqual(r["ext_add_file"]["require_heading"], "ext_add_file")
@@ -91,10 +98,13 @@ class ProfileSafetyTest(unittest.TestCase):
         self.bad("docs: {mention_globs: ['../*']}\nitems:\n" + item, "relative")
         self.bad("items:\n  - {kind: x, source: regex, files: [a.c], pattern: 'x', flags: [VERBOSEX]}\n", "flags")
         self.bad("items:\n  - {kind: x, source: regex, files: [a.c], pattern: 'x', docs_names: {}}\n", "docs_names")
-        self.bad("items:\n  - {kind: x, source: regex, files: [a.c], pattern: 'x', docs_names: {pattern: '('}}\n",
-                 "invalid regex")
-        self.bad("items:\n  - {kind: x, source: regex, files: [a.c], pattern: 'x',"
-                 " docs_names: {pattern: 'x', exclude: ['../*']}}\n", "relative")
+        self.bad(
+            "items:\n  - {kind: x, source: regex, files: [a.c], pattern: 'x', docs_names: {pattern: '('}}\n", "invalid regex"
+        )
+        self.bad(
+            "items:\n  - {kind: x, source: regex, files: [a.c], pattern: 'x', docs_names: {pattern: 'x', exclude: ['../*']}}\n",
+            "relative",
+        )
 
     def test_templates_only_substitute_fields(self):
         self.assertEqual(pc.render("{name.__class__} {name}", {"name": "a"}), "{name.__class__} a")
@@ -115,17 +125,18 @@ class UnknownNamesTest(unittest.TestCase):
     def setUpClass(cls):
         base = Path(tempfile.mkdtemp())
         (base / "code").mkdir()
-        (base / "code" / "guc.c").write_text(
-            'Define("ext.mode");\nDefine("ext.cipher");\n', encoding="utf-8")
+        (base / "code" / "guc.c").write_text('Define("ext.mode");\nDefine("ext.cipher");\n', encoding="utf-8")
         (base / "code" / "api.sql").write_text(
-            "CREATE FUNCTION ext_set_key_using_global(x int);\nCREATE FUNCTION ext_verify(x int);\n", encoding="utf-8")
+            "CREATE FUNCTION ext_set_key_using_global(x int);\nCREATE FUNCTION ext_verify(x int);\n", encoding="utf-8"
+        )
         docs = base / "docs"
         (docs / "notes").mkdir(parents=True)
         (docs / "guide.md").write_text(
             "Set `ext.mode` or the old `ext.modes`.\n\n"
             "```sql\nSELECT ext_verify();\nSELECT ext_verify_all();\nSELECT ext_set_key_using_(global/database)(1);\n```\n\n"
             "Call `ext_set_key_using_<scope>()`. Also `ext.mode` and `ext.cipher_x`, and ext_verify_all( again.\n",
-            encoding="utf-8")
+            encoding="utf-8",
+        )
         (docs / "notes" / "v1.md").write_text("Removed `ext.legacy` and ext_old_fn().\n", encoding="utf-8")
         profile = write_profile(r"""
 name: t
@@ -153,9 +164,9 @@ items:
         self.assertEqual(self.rows["ext_verify_all"]["count"], "2")
 
     def test_placeholders_ignore_and_exclude(self):
-        self.assertNotIn("ext_set_key_using_", self.rows)   # cut off by (global/database) and <scope>
-        self.assertNotIn("ext_old_fn", self.rows)           # ignore list
-        self.assertNotIn("ext.legacy", self.rows)           # notes/** excluded for settings
+        self.assertNotIn("ext_set_key_using_", self.rows)  # cut off by (global/database) and <scope>
+        self.assertNotIn("ext_old_fn", self.rows)  # ignore list
+        self.assertNotIn("ext.legacy", self.rows)  # notes/** excluded for settings
 
     def test_summary_section(self):
         summary = (self.out / "coverage_summary.md").read_text(encoding="utf-8")

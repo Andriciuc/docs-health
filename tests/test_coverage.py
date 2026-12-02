@@ -4,7 +4,11 @@ Fixtures in tests/fixtures/ are tiny copies of the Valkey formats (command JSON,
 config.c, valkey.conf, valkey-doc layout). If an upstream format changes, update
 the fixture first and watch which test breaks.
 """
-import csv, sys, tempfile, unittest
+
+import csv
+import sys
+import tempfile
+import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -56,8 +60,8 @@ class CoverageTest(unittest.TestCase):
 
     def test_config_mentions(self):
         self.assertEqual(self.rows["databases"]["status"], "mentioned")  # `databases 16`
-        self.assertEqual(self.rows["daemonize"]["status"], "documented_elsewhere")   # in valkey.conf
-        self.assertEqual(self.rows["undocumented-knob"]["status"], "not_mentioned")   # in neither
+        self.assertEqual(self.rows["daemonize"]["status"], "documented_elsewhere")  # in valkey.conf
+        self.assertEqual(self.rows["undocumented-knob"]["status"], "not_mentioned")  # in neither
 
     def test_orphans(self):
         got = {o["page"]: o["reason"] for o in self.orphans}
@@ -88,11 +92,27 @@ class HeadingMatchTest(unittest.TestCase):
 
 class MentionIndexTest(unittest.TestCase):
     def test_index_matches_mentioned(self):
-        pages = {"a.md": ([], {"sentinel master <name>", "maxmemory 2mb"}), "b.md": ([], {"sentinel", "port"}),
-                 "c.md": ([], {"select ext_verify(); select * from ext.list_all ('x');", "my_ext_add(1)"})}
+        pages = {
+            "a.md": ([], {"sentinel master <name>", "maxmemory 2mb"}),
+            "b.md": ([], {"sentinel", "port"}),
+            "c.md": ([], {"select ext_verify(); select * from ext.list_all ('x');", "my_ext_add(1)"}),
+        }
         index = docs_coverage.mention_index(pages)
-        for name in ("sentinel", "sentinel master", "sentinel master <name>", "maxmemory", "max", "master", "port",
-                     "ext_verify", "ext.list_all", "ext_add", "my_ext_add", "select", "from"):
+        for name in (
+            "sentinel",
+            "sentinel master",
+            "sentinel master <name>",
+            "maxmemory",
+            "max",
+            "master",
+            "port",
+            "ext_verify",
+            "ext.list_all",
+            "ext_add",
+            "my_ext_add",
+            "select",
+            "from",
+        ):
             expected = {p for p, (_, spans) in pages.items() if docs_coverage.mentioned({name}, spans)}
             self.assertEqual(index.get(name, set()), expected, name)
 
@@ -100,8 +120,8 @@ class MentionIndexTest(unittest.TestCase):
         spans = {"select ext_verify();", "select * from ext.list_all ('x');", "my_ext_add(1)"}
         self.assertTrue(docs_coverage.mentioned({"ext_verify"}, spans))
         self.assertTrue(docs_coverage.mentioned({"ext.list_all"}, spans))
-        self.assertFalse(docs_coverage.mentioned({"ext_add"}, spans))   # only part of my_ext_add
-        self.assertFalse(docs_coverage.mentioned({"from"}, spans))      # a word, not a call
+        self.assertFalse(docs_coverage.mentioned({"ext_add"}, spans))  # only part of my_ext_add
+        self.assertFalse(docs_coverage.mentioned({"from"}, spans))  # a word, not a call
 
 
 if __name__ == "__main__":

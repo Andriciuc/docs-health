@@ -2,6 +2,7 @@
 
 Regex-based on purpose (stdlib only). They cover what doc sets use, not all of CommonMark.
 """
+
 import re
 
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
@@ -22,8 +23,9 @@ def scan(text):
         if fence is None and m:
             fence = m.group(1)
             yield "open", line
-        elif fence is not None and m and m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence) \
-                and line.strip() == m.group(1):
+        elif (
+            fence is not None and m and m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence) and line.strip() == m.group(1)
+        ):
             fence = None
             yield "close", line
         else:
