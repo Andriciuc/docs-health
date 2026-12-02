@@ -1,13 +1,23 @@
 ---
 title: "Install and get started"
-description: "Install docs-health in Claude Code or the Claude apps, or run its scripts on their own; requirements and repository layout."
+description: "Use docs-health as a Claude skill, as scripts or commands, or as a GitHub workflow in your own repo; requirements and repository layout."
 ---
 
 ## Install
 
-The repo root is the skill folder, since `SKILL.md` sits at the top.
+There are three ways to use docs-health. Pick the one that fits:
+
+| Way | Needs | Good for |
+|---|---|---|
+| [Claude skill](#claude-code-personal-skill) | Claude Code or the Claude apps | Audits, restructures and reviews you ask for in plain language |
+| [Scripts or commands](#scripts-only) | Python 3.10+ | Running single checks yourself, locally or in your own scripts |
+| [GitHub workflow](#github-workflow) | A GitHub repo | Monthly or on-demand checks of any public docs and code, with no install |
+
+The skill and the workflows run the same scripts.
 
 ### Claude Code (personal skill)
+
+The repo root is the skill folder, since `SKILL.md` sits at the top.
 
 ```bash
 git clone https://github.com/Andriciuc/docs-health.git ~/.claude/skills/docs-health
@@ -53,6 +63,38 @@ pipx install git+https://github.com/Andriciuc/docs-health.git
 | `docs-health-analytics` | `join_analytics.py` |
 
 The commands take the same arguments as the scripts, and built-in profiles such as `valkey` ship with the package.
+
+### GitHub workflow
+
+docs-health's reusable workflows run in GitHub Actions and need nothing installed. Add a workflow file to any repo you own. It can check that repo, or other public repos: the docs and code you name don't have to be in the repo that runs the workflow. A docs-vs-code check of a project whose docs and code share a repo looks like this:
+
+```yaml
+# .github/workflows/docs-health.yml
+name: docs-health
+on:
+  schedule:
+    - cron: "17 6 1 * *"     # monthly
+  workflow_dispatch:          # and from Actions > Run workflow
+permissions:
+  contents: read
+jobs:
+  coverage:
+    uses: Andriciuc/docs-health/.github/workflows/docs-coverage.yml@v1
+    with:
+      profile: ./.github/docs-health/myproject.yml   # what in the code should be documented
+      docs_repo: my-org/myproject
+      code_repo: my-org/myproject
+      code_ref: latest-tag                           # or a branch, tag or commit
+      skill_ref: v1
+```
+
+Each run writes a summary and a `report.html` artifact. It can also open one report issue per pair if you set `open_issue: true`. It never opens PRs.
+
+Next steps:
+
+1. Write the profile: [Write a profile](checks/write-a-profile.md). Valkey has a built-in one (`profile: valkey`).
+2. See all inputs, the compare workflow and version pinning: [GitHub workflows](workflows.md).
+3. Copy a full template from [`examples/`](https://github.com/Andriciuc/docs-health/tree/main/examples).
 
 ## Requirements for the scripts
 

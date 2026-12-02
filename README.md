@@ -42,7 +42,7 @@ Commands: `docs-health-inventory`, `-compare`, `-coverage`, `-items-coverage`, `
 
 | Page | What's there |
 |---|---|
-| [Get started](https://andriciuc.github.io/docs-health/get-started/) | Install, requirements, repository layout |
+| [Get started](https://andriciuc.github.io/docs-health/get-started/) | Skill, scripts or GitHub workflow; requirements and repository layout |
 | [Using it with Claude](https://andriciuc.github.io/docs-health/using-with-claude/) | Example prompts and the steps of a run |
 | [Audit and compare](https://andriciuc.github.io/docs-health/checks/audit-and-compare/) | Inventory, comparisons, analytics joins |
 | [Docs vs code](https://andriciuc.github.io/docs-health/checks/docs-vs-code/) | Coverage with profiles, and names in the docs that aren't in the code |

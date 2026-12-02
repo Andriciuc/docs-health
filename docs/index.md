@@ -27,7 +27,7 @@ Every audit ends with an optimization review from a second agent that didn't run
 
 ## Where to start
 
-- [Get started](get-started.md): install the skill, or use the scripts on their own.
+- [Get started](get-started.md): install the skill, use the scripts on their own, or add a GitHub workflow to your repo.
 - [Using it with Claude](using-with-claude.md): example prompts, and what happens in a run.
 - [Docs vs code](checks/docs-vs-code.md) and [Write a profile](checks/write-a-profile.md): check your docs against your code.
 - [GitHub workflows](workflows.md): run it monthly or on demand, with your own pairs.
