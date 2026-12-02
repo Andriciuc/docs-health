@@ -17,7 +17,7 @@ Refs accept a branch, a tag, a commit, or `latest-tag` (the newest `X.Y.Z` / `vX
 |---|---|---|
 | `docs_repo`, `docs_ref` | required, `main` | The docs |
 | `code_repo`, `code_ref` | required, `latest-tag` | The code they document |
-| `profile` | required | Built-in name (`valkey`) or `./path/to/profile.yml` in the calling repo. See [Write your own profile](checks/write-a-profile.md) |
+| `profile` | required | Built-in name (`valkey`) or `./path/to/profile.yml` in the calling repo. See [Write your own profile](checks/write-a-profile.md). If the profile sets `docs_names`, the report and the issue also list [names in the docs that aren't in the code](checks/docs-vs-code.md#names-in-the-docs-that-arent-in-the-code) |
 | `name` | derived | Label for titles and artifact names |
 | `open_issue`, `assignee` | `false`, empty | One report issue per pair in the calling repo. A run with the same findings as the open issue, or as the newest closed one, opens nothing; changed findings are added as a comment on the open issue. Issues opened before v1.0.5 have no marker, so the first run after upgrading opens a new one. |
 | `retention_days` | `30` | Artifact retention (public repos allow up to 90) |

@@ -5,6 +5,13 @@ The `v1` tag moves to the latest 1.x release; workflows that pin `@v1` get these
 
 ## [Unreleased]
 
+### Added
+- Coverage: the reverse check. A profile item can set `docs_names`, a pattern for how names of that kind appear in the docs; names that match no item in the code go to `unknown_names.csv` and the coverage summary (#51).
+- Profiles: `heading.text` is a template, so one reference page can hold a heading per item, e.g. `heading: {text: "{name}"}` (#49).
+- `pyproject.toml`: install with `pipx install git+https://github.com/Andriciuc/docs-health.git` to get the `docs-health-*` commands (#37).
+- `CLAUDE.md` with the PR and code conventions (#43).
+- This changelog (#40).
+
 ### Fixed
 - inventory: root-relative links resolve against `docs_dir` (#22).
 - inventory: git history is read for non-ASCII file names (#23).
@@ -12,11 +19,21 @@ The `v1` tag moves to the latest 1.x release; workflows that pin `@v1` get these
 - A fenced code block closes only on a matching fence (#27).
 - metadata_check: front matter is detected the way MkDocs does (#28).
 - compare: among pages sharing a title, rename detection picks the closest text (#31).
+- Coverage: a function call in a code span (`SELECT ext_fn();`) counts as a mention. Before, only a span that started with the name did, so functions shown inside SQL or API examples came out as not mentioned (#50).
+
+### Security
+- inventory: nav entries and links that point outside the repo are no longer checked for existence, so a doc set can't probe files on the runner (#32).
 
 ### Changed
+- Workflows: one report issue per pair. A run with the same findings opens nothing; changed findings are added as a comment on the open issue. Issues opened before this change have no marker, so the first run after upgrading opens a new one (#44).
+- Coverage: a required heading must match a whole name. `Reply` still matches "Reply (RESP3)", but a heading that only extends the word ("Replying") no longer counts (#49).
 - Fenced-code and heading parsing is shared in `scripts/mdparse.py` (#26).
 - inventory counts duplicate nav entries in one pass; docs_coverage looks up mentions in an index (#29, #30).
 - Symlink tests are skipped where symlinks can't be created (#25).
+- inventory's `main()` is split into setup and output functions, and compare uses descriptive names (#38, #39).
+- CI: tests run with pytest on Python 3.10–3.13 and on Windows, `safeio.py` is type-checked with `mypy --strict`, and the test run removes its temp dirs (#33–#36).
+- Docs: `skill_ref` is described as matching the `@ref` you call (#42), and the site is refreshed for the current scripts and commands (#51).
+- Dependency bumps from Dependabot (#46).
 
 ## [1.0.4] - 2026-11-24
 
