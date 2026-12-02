@@ -5,6 +5,8 @@ The `v1` tag moves to the latest 1.x release; workflows that pin `@v1` get these
 
 ## [Unreleased]
 
+## [1.0.5] - 2026-12-02
+
 ### Added
 - Coverage: the reverse check. A profile item can set `docs_names`, a pattern for how names of that kind appear in the docs; names that match no item in the code go to `unknown_names.csv` and the coverage summary (#51).
 - Profiles: `heading.text` is a template, so one reference page can hold a heading per item, e.g. `heading: {text: "{name}"}` (#49).
@@ -32,7 +34,8 @@ The `v1` tag moves to the latest 1.x release; workflows that pin `@v1` get these
 - Symlink tests are skipped where symlinks can't be created (#25).
 - inventory's `main()` is split into setup and output functions, and compare uses descriptive names (#38, #39).
 - CI: tests run with pytest on Python 3.10–3.13 and on Windows, `safeio.py` is type-checked with `mypy --strict`, and the test run removes its temp dirs (#33–#36).
-- Docs: `skill_ref` is described as matching the `@ref` you call (#42), and the site is refreshed for the current scripts and commands (#51).
+- Docs: `skill_ref` is described as matching the `@ref` you call (#42), the site is refreshed for the current scripts and commands (#51), and the changelog and coverage docs are brought up to date (#52).
+- `scripts/` and `tests/` are formatted with `ruff format`, and CI checks the formatting. PRs that change Python files need `ruff format scripts tests` before they pass (#41).
 - Dependency bumps from Dependabot (#46).
 
 ## [1.0.4] - 2026-11-24
@@ -76,7 +79,8 @@ First release.
 - Reusable GitHub workflows `docs-coverage` and `docs-compare`.
 - Documentation site.
 
-[Unreleased]: https://github.com/Andriciuc/docs-health/compare/v1.0.4...HEAD
+[Unreleased]: https://github.com/Andriciuc/docs-health/compare/v1.0.5...HEAD
+[1.0.5]: https://github.com/Andriciuc/docs-health/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/Andriciuc/docs-health/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/Andriciuc/docs-health/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/Andriciuc/docs-health/compare/v1.0.1...v1.0.2
