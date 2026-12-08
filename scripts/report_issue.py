@@ -11,7 +11,11 @@ issues.json is the REST list of the repo's issues (open and closed).
 Prints `action=create`, `action=update` with `number=N`, or `action=skip` with `number=N`,
 in GITHUB_OUTPUT format, and writes the files the workflow posts:
   create: out/body.md (report plus marker)
-  update: out/comment.md (report) and out/body.md (existing body with the marker updated)
+  update: out/body.md (this run's report, the marker, then everything that followed the old marker)
+          and out/comment.md (the report it replaces)
+
+The report sits above the marker and is replaced on update; notes a person adds below the
+marker stay in the body.
 """
 
 import argparse
@@ -20,6 +24,7 @@ import json
 import re
 from pathlib import Path
 
+SUPERSEDED = "Findings changed: the issue body now holds the latest report. This is the report it replaced."
 MARKER = re.compile(r"<!-- docs-health key=([0-9a-f]{16}) findings=([0-9a-f]{16}) -->")
 
 
@@ -84,8 +89,12 @@ def main(argv=None):
     if action == "create":
         (out / "body.md").write_text(f"{report.rstrip()}\n\n{new_marker}\n", encoding="utf-8")
     elif action == "update":
-        (out / "comment.md").write_text(report, encoding="utf-8")
-        (out / "body.md").write_text(MARKER.sub(new_marker, issue["body"]), encoding="utf-8")
+        old = issue["body"] or ""
+        m = MARKER.search(old)
+        previous, notes = old[: m.start()].rstrip(), old[m.end() :].strip("\n")
+        (out / "comment.md").write_text(f"{SUPERSEDED}\n\n{previous}\n", encoding="utf-8")
+        body = f"{report.rstrip()}\n\n{new_marker}\n" + (f"{notes}\n" if notes else "")
+        (out / "body.md").write_text(body, encoding="utf-8")
 
     print(f"action={action}")
     if issue:
