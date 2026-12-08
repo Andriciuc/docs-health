@@ -64,32 +64,36 @@ def read_items(paths):
     return items
 
 
+def scan_page(text):
+    """(headings, code spans) of one page: backticked text, bold text and fenced code lines, lowercased."""
+    heads, spans = [], set()
+    for kind, line in mdparse.scan(text):
+        if kind in ("open", "close"):
+            continue
+        if kind == "code":
+            w = " ".join(line.split()).lower()
+            if w:
+                spans.add(w)
+            continue
+        h = mdparse.heading(line)
+        if h:
+            heads.append(h[1])
+        for t in re.findall(r"`([^`\n]+)`", line):
+            spans.add(" ".join(t.split()).lower())
+        for t in re.findall(r"\*\*([^*\n]+)\*\*", line):  # **SENTINEL MASTERS** style lists
+            spans.add(" ".join(t.replace("`", "").split()).lower())
+    return heads, spans
+
+
 def page_index(root, globs, exclude):
-    """relative path -> (headings, code spans): backticked text and fenced code lines, lowercased"""
+    """relative path -> (headings, code spans) for each page matching globs and not exclude"""
     out = {}
     for g in globs:
         for f in safeio.files(root, g):
             rel = f.relative_to(root).as_posix()
             if rel in out or any(fnmatch.fnmatch(rel, x) for x in exclude):
                 continue
-            text = safeio.read_text(f)
-            heads, spans = [], set()
-            for kind, line in mdparse.scan(text):
-                if kind in ("open", "close"):
-                    continue
-                if kind == "code":
-                    w = " ".join(line.split()).lower()
-                    if w:
-                        spans.add(w)
-                    continue
-                h = mdparse.heading(line)
-                if h:
-                    heads.append(h[1])
-                for t in re.findall(r"`([^`\n]+)`", line):
-                    spans.add(" ".join(t.split()).lower())
-                for t in re.findall(r"\*\*([^*\n]+)\*\*", line):  # **SENTINEL MASTERS** style lists
-                    spans.add(" ".join(t.replace("`", "").split()).lower())
-            out[rel] = (heads, spans)
+            out[rel] = scan_page(safeio.read_text(f))
     return out
 
 
