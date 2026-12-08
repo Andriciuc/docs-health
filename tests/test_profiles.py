@@ -150,6 +150,20 @@ class PmmProfileTest(unittest.TestCase):
         self.assertEqual(self.unknown, ["pmm_gone_setting"])
 
 
+class EmptyMatchTest(unittest.TestCase):
+    """A run whose globs find nothing fails instead of reporting every item as a gap."""
+
+    def test_docs_root_without_pages(self):
+        fix = FIX.parent / "pmm"
+        with self.assertRaisesRegex(pc.ProfileError, "no docs pages match"):
+            pc.run("pmm", fix, fix / "documentation", tempfile.mkdtemp())
+
+    def test_item_files_without_matches(self):
+        prof = write_profile("items:\n  - {kind: x, source: regex, files: [missing/*.c], pattern: 'x'}\n")
+        with self.assertRaisesRegex(pc.ProfileError, "kind x: no files match"):
+            pc.run(prof, FIX / "code", FIX / "docs", tempfile.mkdtemp())
+
+
 class UnknownNamesTest(unittest.TestCase):
     """docs_names: names in the docs that look like an item but aren't in the code."""
 
