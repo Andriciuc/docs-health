@@ -226,6 +226,43 @@ class TargetPageTest(unittest.TestCase):
         )
 
 
+class ReportLinksTest(unittest.TestCase):
+    """--code-url / --docs-url: gaps and unknown names link to the code line and the docs page."""
+
+    CODE = "https://github.com/o/code/blob/abc123"
+    DOCS = "https://github.com/o/docs/blob/main"
+
+    def test_summary_links(self):
+        prof = write_profile(
+            "docs:\n  root: documentation/docs\n  mention_globs: ['**/*.md']\n  exclude_globs: ['release-notes/**']\n"
+            "items:\n  - {kind: env, source: regex, files: ['managed/**/parser.go'], "
+            "pattern: '\"(?P<name>PMM_ENABLE_OM)\"', expect: {page: env.md, mention: true}, "
+            "docs_names: {pattern: 'PMM_GONE_\\w+'}}\n"
+        )
+        fix = FIX.parent / "pmm"
+        out = Path(tempfile.mkdtemp())
+        pc.run(prof, fix, fix, out, code_url=self.CODE + "/", docs_url=self.DOCS)
+        summary = (out / "coverage_summary.md").read_text(encoding="utf-8")
+        self.assertIn(
+            "- env `PMM_ENABLE_OM`"
+            f" · code: [managed/utils/envvars/parser.go]({self.CODE}/managed/utils/envvars/parser.go#L7)"
+            f" · docs: [env.md]({self.DOCS}/documentation/docs/env.md)",
+            summary,
+        )
+        self.assertIn(f"[env.md:7]({self.DOCS}/documentation/docs/env.md?plain=1#L7)", summary)
+
+    def test_no_links_without_bases(self):
+        fix = FIX.parent / "pmm"
+        out = Path(tempfile.mkdtemp())
+        pc.run("pmm", fix, fix, out)
+        self.assertNotIn("](", (out / "coverage_summary.md").read_text(encoding="utf-8"))
+
+    def test_unsafe_link_base(self):
+        for bad in ("http://x.org/a", "javascript:alert(1)", "https://x.org/a)b", "https://x.org/a b"):
+            with self.assertRaisesRegex(pc.ProfileError, "link base"):
+                pc.safe_link_base(bad)
+
+
 class UnknownNamesTest(unittest.TestCase):
     """docs_names: names in the docs that look like an item but aren't in the code."""
 

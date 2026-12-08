@@ -100,6 +100,18 @@ def safe_root(root):
         raise ProfileError(f"docs root must be a relative folder inside --docs: {root!r}") from None
 
 
+LINK_BASE = re.compile(r"^https://[A-Za-z0-9.-]+(/[A-Za-z0-9._~%/+-]*)?$")
+
+
+def safe_link_base(base):
+    """An https URL prefix for report links, or "" for none."""
+    if not base:
+        return ""
+    if not LINK_BASE.match(base):
+        raise ProfileError(f"link base must be an https URL without spaces, quotes or brackets: {base!r}")
+    return base.rstrip("/")
+
+
 def check_regex(pattern, where):
     if not isinstance(pattern, str):
         raise ProfileError(f"{where}: pattern must be a string")
@@ -390,7 +402,18 @@ def unknown_names(profile, items, docs, globs, exclude, max_refs=5):
     ]
 
 
-def write_unknown(rows, out):
+def linked_refs(refs, docs_url):
+    """'page:line; page:line' as Markdown links when docs_url is set."""
+    if not docs_url:
+        return refs
+    out = []
+    for ref in refs.split("; "):
+        page, _, line = ref.rpartition(":")
+        out.append(docs_coverage.md_link(ref, docs_coverage.url(docs_url, page, line)) if page and line.isdigit() else ref)
+    return "; ".join(out)
+
+
+def write_unknown(rows, out, docs_url=""):
     with open(out / "unknown_names.csv", "w", newline="", encoding="utf-8") as f:
         w = safeio.DictWriter(f, fieldnames=["kind", "name", "refs", "count"])
         w.writeheader()
@@ -401,7 +424,9 @@ def write_unknown(rows, out):
             "Each looks like an item but matches none in the code: a typo, a renamed item, or one that was removed.\n",
         ]
         lines += [
-            f"- {r['kind']} `{r['name']}`: {r['refs']}" + (f" (+{r['count'] - 5} more)" if r["count"] > 5 else "") for r in rows
+            f"- {r['kind']} `{r['name']}`: {linked_refs(r['refs'], docs_url)}"
+            + (f" (+{r['count'] - 5} more)" if r["count"] > 5 else "")
+            for r in rows
         ]
         with open(out / "coverage_summary.md", "a", encoding="utf-8") as f:
             f.write("\n".join(lines) + "\n")
@@ -428,12 +453,16 @@ def has_pages(docs: Path, globs: list[str], exclude: list[str]) -> bool:
     return False
 
 
-def run(profile_spec, code, docs, out, docs_root=None):
-    """docs_root, when given, replaces the profile's docs.root; docs globs are relative to docs/root."""
+def run(profile_spec, code, docs, out, docs_root=None, code_url="", docs_url=""):
+    """docs_root, when given, replaces the profile's docs.root; docs globs are relative to docs/root.
+    code_url and docs_url are https prefixes for links in the summary, at the top of each checkout."""
     profile = load_profile(resolve_profile(profile_spec))
     d = profile.get("docs") or {}
     root = safe_root(d.get("root", "") if docs_root is None else docs_root)
     docs = Path(docs) / root if root else Path(docs)
+    code_url, docs_url = safe_link_base(code_url), safe_link_base(docs_url)
+    if docs_url and root:
+        docs_url = f"{docs_url}/{root.strip('/')}"
     mention_globs = d.get("mention_globs") or ["**/*.md"]
     if not has_pages(Path(docs), mention_globs, d.get("exclude_globs") or []):
         raise ProfileError(
@@ -467,9 +496,11 @@ def run(profile_spec, code, docs, out, docs_root=None):
         mention_globs,
         d.get("exclude_globs") or [],
         adjust=adjust,
+        code_url=code_url,
+        docs_url=docs_url,
     )
     unknown = unknown_names(profile, items, docs, mention_globs, d.get("exclude_globs") or [])
-    write_unknown(unknown, out)
+    write_unknown(unknown, out, docs_url)
     for name in profile.get("checks") or []:
         CHECKS[name](Path(docs), out / "items.csv", out)
     return profile, items, rows, orphans
@@ -480,6 +511,12 @@ def main(argv=None):
     ap.add_argument("profile")
     ap.add_argument("--code")
     ap.add_argument("--docs")
+    ap.add_argument(
+        "--code-url", default="", help="https prefix of the code checkout for links, e.g. https://github.com/o/r/blob/SHA"
+    )
+    ap.add_argument(
+        "--docs-url", default="", help="https prefix of the docs checkout for links, e.g. https://github.com/o/r/blob/main"
+    )
     ap.add_argument("--docs-root", help="folder under --docs that docs globs start from; replaces the profile's docs.root")
     ap.add_argument("--out", default="docs-coverage")
     ap.add_argument("--print-sparse", action="store_true", help="print the code paths to check out, one per line")
@@ -494,7 +531,7 @@ def main(argv=None):
             sys.exit(0)
         if not (a.code and a.docs):
             ap.error("--code and --docs are required")
-        prof, items, rows, orphans = run(a.profile, a.code, a.docs, a.out, a.docs_root)
+        prof, items, rows, orphans = run(a.profile, a.code, a.docs, a.out, a.docs_root, a.code_url, a.docs_url)
     except ProfileError as e:
         sys.exit(f"profile error: {e}")
     from collections import Counter

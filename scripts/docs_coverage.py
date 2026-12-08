@@ -52,6 +52,7 @@ import re
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
+from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mdparse
@@ -141,7 +142,37 @@ def has_heading(path, want):
     return any(pat.match(t) for _, t in mdparse.headings(safeio.read_text(path)))
 
 
-def run(items, docs, out, page_globs, ignore_globs, mention_globs, exclude_globs, adjust=None):
+def url(base, path, line=""):
+    """base/path[#Lline] with the path percent-encoded, or "" without a base. Markdown files get
+    ?plain=1 with a line, since GitHub ignores line anchors on rendered Markdown."""
+    if not base or not path:
+        return ""
+    plain = "?plain=1" if line and path.lower().endswith((".md", ".markdown")) else ""
+    return f"{base.rstrip('/')}/{quote(path, safe='/')}" + (f"{plain}#L{line}" if line else "")
+
+
+def md_link(text, target):
+    """[text](target) with brackets in text escaped, or `text` when there is no target."""
+    if not target:
+        return f"`{text}`"
+    return "[" + text.replace("[", "\\[").replace("]", "\\]") + f"]({target})"
+
+
+def gap_line(r, code_url, docs_url):
+    """One gap in the summary: name and detail, then links to the code and to the target page."""
+    detail = r["detail"]
+    if docs_url and r.get("expected_page") and r["status"] == "not_on_page":
+        detail = detail.removeprefix(f"not on {r['expected_page']}").lstrip("; ")  # the docs link names the page
+    line = f"- {r['kind']} `{r['name']}` {detail}".rstrip()
+    links = []
+    if code_url and r.get("source_path"):
+        links.append("code: " + md_link(r["source_path"], url(code_url, r["source_path"], r.get("source_line", ""))))
+    if docs_url and r.get("expected_page"):
+        links.append("docs: " + md_link(r["expected_page"], url(docs_url, r["expected_page"])))
+    return line + (" · " + " · ".join(links) if links else "")
+
+
+def run(items, docs, out, page_globs, ignore_globs, mention_globs, exclude_globs, adjust=None, code_url="", docs_url=""):
     docs, out = Path(docs), Path(out)
     out.mkdir(parents=True, exist_ok=True)
     pages = page_index(docs, mention_globs, exclude_globs) if mention_globs else {}
@@ -221,9 +252,7 @@ def run(items, docs, out, page_globs, ignore_globs, mention_globs, exclude_globs
     for status in ("undocumented", "missing_heading", "not_on_page", "not_mentioned"):
         gap = [r for r in rows if r["status"] == status]
         if gap:
-            md += ["", f"## {status} ({len(gap)})", ""] + [
-                f"- {r['kind']} `{r['name']}` {r['detail']}".rstrip() for r in gap[:cap]
-            ]
+            md += ["", f"## {status} ({len(gap)})", ""] + [gap_line(r, code_url, docs_url) for r in gap[:cap]]
             if len(gap) > cap:
                 md.append(f"- … {len(gap) - cap} more in coverage.csv")
     dep = [r for r in rows if r["deprecated_in_use"]]

@@ -11,6 +11,8 @@ python scripts/profile_coverage.py valkey --code ../valkey --docs ../valkey-doc 
 
 `valkey` is a built-in profile (`profiles/valkey.yml`), and so are `pg_tde` (`profiles/pg_tde.yml`) and `pmm` (`profiles/pmm.yml`), for Percona pg_tde and Percona Monitoring and Management. Each keeps its docs and code in one repo, so pass the same checkout as `--code` and `--docs`. Pass a path instead to use your own: `python scripts/profile_coverage.py ./my-profile.yml --code … --docs …`.
 
+To make the summary link each finding, pass `--code-url` and `--docs-url`, the https addresses of the top of each checkout, such as `https://github.com/percona/pmm/blob/<commit>` for the code and `https://github.com/percona/pmm/blob/main` for the docs. Each gap then links the code file at the line the item is declared on, and the page the profile expects it on, if there is one. Names in the docs that aren't in the code link to each page and line. The workflow passes both, with the code at the commit it checked.
+
 The run exits with 0 when it completes, with or without findings, and with 1 on a profile error. A profile error includes docs globs that match no page under `--docs`, or an item's `files` that match nothing under `--code`.
 
 An item can need its own page, a heading (on its own page, or a heading per item on a shared reference page), or a mention: its name in code formatting, including a function call inside an example such as `SELECT ext_fn();`. [Write a profile](write-a-profile.md) has the details.
