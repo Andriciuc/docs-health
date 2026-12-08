@@ -87,6 +87,16 @@ def safe_glob(g):
     return g
 
 
+def safe_root(root):
+    """A docs root: "" or "." for the --docs folder itself, otherwise a relative path inside it."""
+    if root in ("", "."):
+        return ""
+    try:
+        return safe_glob(root)
+    except ProfileError:
+        raise ProfileError(f"docs root must be a relative folder inside --docs: {root!r}") from None
+
+
 def check_regex(pattern, where):
     if not isinstance(pattern, str):
         raise ProfileError(f"{where}: pattern must be a string")
@@ -146,6 +156,8 @@ def load_profile(path):
             for g in names.get("exclude", []) or []:
                 safe_glob(g)
     docs = data.get("docs") or {}
+    if "root" in docs:
+        safe_root(docs["root"])
     for key in ("mention_globs", "exclude_globs", "ignore_globs"):
         for g in docs.get(key, []) or []:
             safe_glob(g)
@@ -407,12 +419,17 @@ def has_pages(docs: Path, globs: list[str], exclude: list[str]) -> bool:
     return False
 
 
-def run(profile_spec, code, docs, out):
+def run(profile_spec, code, docs, out, docs_root=None):
+    """docs_root, when given, replaces the profile's docs.root; docs globs are relative to docs/root."""
     profile = load_profile(resolve_profile(profile_spec))
     d = profile.get("docs") or {}
+    root = safe_root(d.get("root", "") if docs_root is None else docs_root)
+    docs = Path(docs) / root if root else Path(docs)
     mention_globs = d.get("mention_globs") or ["**/*.md"]
     if not has_pages(Path(docs), mention_globs, d.get("exclude_globs") or []):
-        raise ProfileError(f"no docs pages match {mention_globs} under {docs}; check --docs and the profile's mention_globs")
+        raise ProfileError(
+            f"no docs pages match {mention_globs} under {docs}; check --docs, the docs root and the profile's mention_globs"
+        )
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     items = extract(profile, code)
@@ -454,6 +471,7 @@ def main(argv=None):
     ap.add_argument("profile")
     ap.add_argument("--code")
     ap.add_argument("--docs")
+    ap.add_argument("--docs-root", help="folder under --docs that docs globs start from; replaces the profile's docs.root")
     ap.add_argument("--out", default="docs-coverage")
     ap.add_argument("--print-sparse", action="store_true", help="print the code paths to check out, one per line")
     a = ap.parse_args(argv)
@@ -467,7 +485,7 @@ def main(argv=None):
             sys.exit(0)
         if not (a.code and a.docs):
             ap.error("--code and --docs are required")
-        prof, items, rows, orphans = run(a.profile, a.code, a.docs, a.out)
+        prof, items, rows, orphans = run(a.profile, a.code, a.docs, a.out, a.docs_root)
     except ProfileError as e:
         sys.exit(f"profile error: {e}")
     from collections import Counter
