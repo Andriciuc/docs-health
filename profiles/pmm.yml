@@ -61,9 +61,11 @@ items:
     expect: { page: install-pmm/install-pmm-server/deployment-options/docker/env_var.md, mention: true }
     docs_names:
       pattern: '(?<!\w)PMM_(?!AGENT_|DEV_|TEST_)[A-Z0-9_]+(?!\w)'
-      # Shell variables, placeholders and link labels in the docs, not server settings.
+      # Shell variables, placeholders and link labels in the docs, not server settings;
+      # PMM_HA_VM_* are secret keys of the pmm-ha Helm chart in percona/percona-helm-charts.
       ignore: [PMM_ADMIN, PMM_ADMIN_MAN_PAGE, PMM_DIR, PMM_IMAGE, PMM_IMAGE_TAG, PMM_NODE, PMM_PASSWORD,
-               PMM_SERVER, PMM_SERVER_ADDRESS, PMM_SERVER_TOKEN, PMM_SERVER_URL, PMM_URL, PMM_VOLUME_NAME]
+               PMM_SERVER, PMM_SERVER_ADDRESS, PMM_SERVER_TOKEN, PMM_SERVER_URL, PMM_URL, PMM_VOLUME_NAME,
+               PMM_HA_VM_USERNAME, PMM_HA_VM_PASSWORD]
 
   # pmm-agent and pmm-client container entrypoint environment variables.
   - kind: agent-env
