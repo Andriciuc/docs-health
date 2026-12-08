@@ -27,6 +27,7 @@ code:
     - agent/cmd/pmm-agent-entrypoint/main.go
 docs:
   mention_globs: ["documentation/docs/**/*.md"]
+  exclude_globs: ["documentation/docs/release-notes/**"]
 items:
   # PMM Server environment variables: quoted names in each non-test pmm-managed and qan-api2 file that declares one.
   - kind: server-env
@@ -59,7 +60,6 @@ items:
     expect: { mention: true }
     docs_names:
       pattern: '(?<!\w)PMM_(?!AGENT_|DEV_|TEST_)[A-Z0-9_]+(?!\w)'
-      exclude: ['documentation/docs/release-notes/**']
       # Shell variables, placeholders and link labels in the docs, not server settings.
       ignore: [PMM_ADMIN, PMM_ADMIN_MAN_PAGE, PMM_DIR, PMM_IMAGE, PMM_IMAGE_TAG, PMM_NODE, PMM_PASSWORD,
                PMM_SERVER, PMM_SERVER_ADDRESS, PMM_SERVER_TOKEN, PMM_SERVER_URL, PMM_URL, PMM_VOLUME_NAME]
@@ -70,4 +70,4 @@ items:
     files: [agent/config/config.go, agent/cmd/pmm-agent-entrypoint/main.go]
     pattern: 'Envar\("(?P<name>PMM_AGENT_[A-Z0-9_]+)"\)'
     expect: { mention: true }
-    docs_names: { pattern: '(?<!\w)PMM_AGENT_[A-Z0-9_]+(?!\w)', exclude: ['documentation/docs/release-notes/**'] }
+    docs_names: { pattern: '(?<!\w)PMM_AGENT_[A-Z0-9_]+(?!\w)' }
