@@ -75,3 +75,12 @@ class ReportIssueTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LinkTargetTest(unittest.TestCase):
+    def test_links_do_not_change_findings(self):
+        a = "run 1\n- `X` · code: [a.go](https://github.com/o/r/blob/aaa/a.go#L10)\n"
+        b = "run 2\n- `X` · code: [a.go](https://github.com/o/r/blob/bbb/a.go#L12)\n"
+        c = "run 3\n- `Y` · code: [a.go](https://github.com/o/r/blob/bbb/a.go#L12)\n"
+        self.assertEqual(ri.findings_hash(a), ri.findings_hash(b))
+        self.assertNotEqual(ri.findings_hash(b), ri.findings_hash(c))

@@ -27,9 +27,14 @@ def digest(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
 
 
+LINK_TARGET = re.compile(r"\]\(https?://[^)\s]*\)")
+
+
 def findings_hash(report):
-    """Hash of the report without its first line (run link and resolved refs)."""
-    return digest(report.split("\n", 1)[1] if "\n" in report else "")
+    """Hash of the report without its first line (run link and resolved refs) and without link
+    targets, so a new commit or a moved line doesn't count as a change in findings."""
+    body = report.split("\n", 1)[1] if "\n" in report else ""
+    return digest(LINK_TARGET.sub("]", body))
 
 
 def marker(key_hash, findings):
