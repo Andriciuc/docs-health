@@ -165,6 +165,35 @@ class EmptyMatchTest(unittest.TestCase):
             pc.run(prof, FIX / "code", FIX / "docs", tempfile.mkdtemp())
 
 
+class DocsRootTest(unittest.TestCase):
+    """docs.root and --docs-root: docs globs start from a folder under --docs."""
+
+    PROFILE = (
+        "name: rooted\n"
+        "docs:\n  root: {root}\n  mention_globs: ['{glob}']\n"
+        "items:\n  - {{kind: server-env, source: regex, files: ['managed/**/*.go'], "
+        "pattern: '\"(?P<name>PMM_DATA_RETENTION)\"', expect: {{mention: true}}}}\n"
+    )
+
+    def status(self, root, glob, docs_root=None):
+        prof = write_profile(self.PROFILE.format(root=root, glob=glob))
+        fix = FIX.parent / "pmm"
+        _p, _i, rows, _o = pc.run(prof, fix, fix, tempfile.mkdtemp(), docs_root)
+        return {r["id"]: r["status"] for r in rows}
+
+    def test_profile_root(self):
+        self.assertEqual(self.status("documentation/docs", "*.md"), {"PMM_DATA_RETENTION": "mentioned"})
+
+    def test_override_replaces_profile_root(self):
+        self.assertEqual(self.status("elsewhere", "documentation/docs/*.md", docs_root="."), {"PMM_DATA_RETENTION": "mentioned"})
+
+    def test_unsafe_root(self):
+        with self.assertRaisesRegex(pc.ProfileError, "docs root"):
+            pc.load_profile(write_profile("docs: {root: ../up}\nitems:\n  - {kind: x, source: regex, files: [a], pattern: x}\n"))
+        with self.assertRaisesRegex(pc.ProfileError, "docs root"):
+            self.status("documentation/docs", "*.md", docs_root="/etc")
+
+
 class UnknownNamesTest(unittest.TestCase):
     """docs_names: names in the docs that look like an item but aren't in the code."""
 

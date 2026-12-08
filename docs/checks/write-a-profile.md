@@ -58,6 +58,8 @@ Item keys:
 
 Profile-level keys: `name`, `code.sparse`, `docs.page_globs` / `ignore_globs` / `mention_globs` / `exclude_globs`, and `checks` (extra built-in checks; currently only `valkey_nav`).
 
+`docs.root` is the folder under `--docs` that every docs glob and expected page starts from, such as `documentation/docs` when the docs sit inside the code repo. Leave it out when the docs are at the top of their repo. To use the same profile with another layout, override it at run time with `--docs-root` (or the `docs_root` workflow input); `--docs-root .` means the `--docs` folder itself.
+
 Tips:
 
 - Run it locally against a checkout first, and open `items.csv`. If items are missing or wrong, fix the pattern before trusting any gaps.
