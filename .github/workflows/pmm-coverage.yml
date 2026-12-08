@@ -1,0 +1,62 @@
+# This repo's runs for Percona Monitoring and Management (docs and code both in percona/pmm):
+#   coverage: docs main vs code main, and vs the latest X.Y.Z tag (built-in "pmm" profile)
+#   compare:  docs on the release branch vs docs on main
+# Monthly, plus on demand from Actions > PMM docs coverage > Run workflow.
+# Read-only on percona/pmm; report issues open here, assigned to the owner.
+name: PMM docs coverage
+
+on:
+  schedule:
+    - cron: "29 6 1 * *"   # 06:29 UTC on the 1st of every month
+  workflow_dispatch:
+    inputs:
+      docs_ref:
+        description: PMM docs branch, tag or commit
+        default: main
+      code_ref:
+        description: PMM code ref to check against (empty = both presets main + latest-tag)
+        default: ""
+      release_branch:
+        description: Release branch to compare the docs with
+        default: pmm-3.11.0
+      open_issue:
+        description: Open report issues
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  coverage:
+    permissions:
+      contents: read
+      issues: write
+    strategy:
+      fail-fast: false
+      matrix:
+        code_ref: ${{ fromJSON(inputs.code_ref && format('["{0}"]', inputs.code_ref) || '["main", "latest-tag"]') }}
+    uses: ./.github/workflows/docs-coverage.yml
+    with:
+      profile: pmm
+      docs_repo: percona/pmm
+      docs_ref: ${{ inputs.docs_ref || 'main' }}
+      code_repo: percona/pmm
+      code_ref: ${{ matrix.code_ref }}
+      open_issue: ${{ github.event_name == 'schedule' || inputs.open_issue }}
+      assignee: Andriciuc
+      skill_ref: ${{ github.sha }}
+
+  compare:
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/docs-compare.yml
+    with:
+      a_repo: percona/pmm
+      a_ref: ${{ inputs.release_branch || 'pmm-3.11.0' }}
+      b_ref: ${{ inputs.docs_ref || 'main' }}
+      name: PMM docs release vs main
+      inventory_args: "--config documentation/mkdocs.yml"
+      open_issue: ${{ github.event_name == 'schedule' || inputs.open_issue }}
+      assignee: Andriciuc
+      skill_ref: ${{ github.sha }}
