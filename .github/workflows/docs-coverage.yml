@@ -181,7 +181,10 @@ jobs:
         env:
           PROFILE_FILE: ${{ steps.profile.outputs.file }}
         run: |
-          args=(--code code --docs docs --out cov)
+          code_sha=$(git -C code rev-parse HEAD)
+          args=(--code code --docs docs --out cov
+                --code-url "https://github.com/${CODE_REPO}/blob/${code_sha}"
+                --docs-url "https://github.com/${DOCS_REPO}/blob/${DOCS_REF}")
           if [[ -n "$DOCS_ROOT" ]]; then args+=(--docs-root "$DOCS_ROOT"); fi
           python -I skill/scripts/profile_coverage.py "$PROFILE_FILE" "${args[@]}"
 
