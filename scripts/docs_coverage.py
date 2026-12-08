@@ -66,24 +66,35 @@ def read_items(paths):
     return items
 
 
-def scan_page(text):
-    """(headings, code spans) of one page: backticked text, bold text and fenced code lines, lowercased."""
-    heads, spans = [], set()
-    for kind, line in mdparse.scan(text):
+def line_spans(text):
+    """(line number, headings, code spans) for each line of a page; see scan_page()."""
+    out = []
+    for n, (kind, line) in enumerate(mdparse.scan(text), 1):
         if kind in ("open", "close"):
             continue
+        heads, spans = [], set()
         if kind == "code":
             w = " ".join(line.split()).lower()
             if w:
                 spans.add(w)
-            continue
-        h = mdparse.heading(line)
-        if h:
-            heads.append(h[1])
-        for t in re.findall(r"`([^`\n]+)`", line):
-            spans.add(" ".join(t.split()).lower())
-        for t in re.findall(r"\*\*([^*\n]+)\*\*", line):  # **SENTINEL MASTERS** style lists
-            spans.add(" ".join(t.replace("`", "").split()).lower())
+        else:
+            h = mdparse.heading(line)
+            if h:
+                heads.append(h[1])
+            for t in re.findall(r"`([^`\n]+)`", line):
+                spans.add(" ".join(t.split()).lower())
+            for t in re.findall(r"\*\*([^*\n]+)\*\*", line):  # **SENTINEL MASTERS** style lists
+                spans.add(" ".join(t.replace("`", "").split()).lower())
+        out.append((n, heads, spans))
+    return out
+
+
+def scan_page(text):
+    """(headings, code spans) of one page: backticked text, bold text and fenced code lines, lowercased."""
+    heads, spans = [], set()
+    for _n, h, s in line_spans(text):
+        heads += h
+        spans |= s
     return heads, spans
 
 
