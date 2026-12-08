@@ -113,10 +113,41 @@ class ProfileSafetyTest(unittest.TestCase):
     def test_builtin_resolution(self):
         self.assertEqual(pc.resolve_profile("valkey").name, "valkey.yml")
         self.assertEqual(pc.load_profile(pc.resolve_profile("pg_tde"))["name"], "pg_tde")
+        self.assertEqual(pc.load_profile(pc.resolve_profile("pmm"))["name"], "pmm")
         with self.assertRaises(pc.ProfileError):
             pc.resolve_profile("../valkey")
         with self.assertRaises(pc.ProfileError):
             pc.resolve_profile("nope")
+
+
+class PmmProfileTest(unittest.TestCase):
+    """Built-in pmm profile against a small fixture shaped like percona/pmm."""
+
+    @classmethod
+    def setUpClass(cls):
+        fix = FIX.parent / "pmm"
+        cls.out = Path(tempfile.mkdtemp())
+        _profile, _items, rows, _orphans = pc.run("pmm", fix, fix, cls.out)
+        cls.status = {(r["kind"], r["id"]): r["status"] for r in rows}
+        with open(cls.out / "unknown_names.csv", newline="", encoding="utf-8") as f:
+            cls.unknown = sorted(r["name"] for r in csv.DictReader(f))
+
+    def test_items(self):
+        self.assertEqual(
+            self.status,
+            {
+                ("server-env", "PMM_DATA_RETENTION"): "mentioned",
+                ("server-env", "PMM_ENABLE_OM"): "not_mentioned",
+                ("server-env", "PMM_CLICKHOUSE_ADDR"): "not_mentioned",
+                ("server-env", "PMM_INSTALL_METHOD"): "skipped",
+                ("server-env", "PMM_DEV_"): "skipped",
+                ("agent-env", "PMM_AGENT_LISTEN_PORT"): "mentioned",
+                ("agent-env", "PMM_AGENT_SETUP_AZ"): "not_mentioned",
+            },
+        )
+
+    def test_unknown_names(self):
+        self.assertEqual(self.unknown, ["pmm_gone_setting"])
 
 
 class UnknownNamesTest(unittest.TestCase):
