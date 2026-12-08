@@ -26,8 +26,9 @@ code:
     - agent/config/config.go
     - agent/cmd/pmm-agent-entrypoint/main.go
 docs:
-  mention_globs: ["documentation/docs/**/*.md"]
-  exclude_globs: ["documentation/docs/release-notes/**"]
+  root: documentation/docs
+  mention_globs: ["**/*.md"]
+  exclude_globs: ["release-notes/**"]
 items:
   # PMM Server environment variables: quoted names in each non-test pmm-managed and qan-api2 file that declares one.
   - kind: server-env
