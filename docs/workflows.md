@@ -20,7 +20,7 @@ Refs accept a branch, a tag, a commit, or `latest-tag` (the newest `X.Y.Z` / `vX
 | `code_repo`, `code_ref` | required, `latest-tag` | The code they document |
 | `profile` | required | Built-in name (`valkey`) or `./path/to/profile.yml` in the calling repo. See [Write your own profile](checks/write-a-profile.md). If the profile sets `docs_names`, the report and the issue also list [names in the docs that aren't in the code](checks/docs-vs-code.md#names-in-the-docs-that-arent-in-the-code) |
 | `name` | derived | Label for titles and artifact names |
-| `open_issue`, `assignee` | `false`, empty | One report issue per pair in the calling repo. A run with the same findings as the open issue, or as the newest closed one, opens nothing; changed findings are added as a comment on the open issue. Issues opened before v1.0.5 have no marker, so the first run after upgrading opens a new one. |
+| `open_issue`, `assignee` | `false`, empty | One report issue per pair in the calling repo. A run with the same findings as the open issue, or as the newest closed one, opens nothing; when findings change, the issue body gets the new report and the replaced report is added as a comment. Notes you add below the report, after the hidden `docs-health` marker, stay in the body. Issues opened before v1.0.5 have no marker, so the first run after upgrading opens a new one. |
 | `retention_days` | `30` | Artifact retention (public repos allow up to 90) |
 | `skill_repo`, `skill_ref` | `Andriciuc/docs-health`, `v1` | Where the scripts come from. Keep `skill_ref` equal to the `@ref` you call |
 

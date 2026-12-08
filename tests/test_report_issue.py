@@ -47,9 +47,13 @@ class ReportIssueTest(unittest.TestCase):
         result, out = run(CHANGED, [issue(5, "open", extra="- [x] triaged by a person")])
         self.assertEqual(result, {"action": "update", "number": "5"})
         body = (out / "body.md").read_text(encoding="utf-8")
-        self.assertIn("- [x] triaged by a person", body)
+        self.assertTrue(body.startswith(CHANGED.rstrip()))
+        self.assertTrue(body.rstrip().endswith("- [x] triaged by a person"))
         self.assertIn(ri.findings_hash(CHANGED), body)
-        self.assertEqual((out / "comment.md").read_text(encoding="utf-8"), CHANGED)
+        comment = (out / "comment.md").read_text(encoding="utf-8")
+        self.assertTrue(comment.startswith(ri.SUPERSEDED))
+        self.assertIn(REPORT.rstrip(), comment)
+        self.assertNotIn("docs-health key=", comment)
 
     def test_same_findings_as_closed_issue_skip(self):
         result, _ = run(REPORT, [issue(13, "closed")])
