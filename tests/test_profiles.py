@@ -151,7 +151,7 @@ class PmmProfileTest(unittest.TestCase):
         )
 
     def test_unknown_names(self):
-        self.assertEqual(self.unknown, ["pmm_gone_setting"])
+        self.assertEqual(self.unknown, ["PMM_GONE_SETTING"])
 
     def test_source_line(self):
         with open(self.out / "items.csv", newline="", encoding="utf-8") as f:
