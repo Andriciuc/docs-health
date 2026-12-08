@@ -266,6 +266,44 @@ class ReportLinksTest(unittest.TestCase):
                 pc.safe_link_base(bad)
 
 
+class MentionListsTest(unittest.TestCase):
+    """The summary lists each exact place a gap or an unknown name is mentioned, and what was searched."""
+
+    DOCS = "https://github.com/o/docs/blob/main"
+
+    def summary(self, prof, fix):
+        out = Path(tempfile.mkdtemp())
+        pc.run(prof, fix, fix, out, code_url="https://github.com/o/code/blob/abc", docs_url=self.DOCS)
+        return (out / "coverage_summary.md").read_text(encoding="utf-8")
+
+    def test_gap_mentions_and_searched(self):
+        text = self.summary("pmm", FIX.parent / "pmm")
+        base = f"{self.DOCS}/documentation/docs"
+        self.assertIn("<summary>Mentioned in 1 place</summary>", text)
+        self.assertIn(f"- [install.md:3]({base}/install.md?plain=1#L3)", text)
+        self.assertIn("## Searched", text)
+        self.assertIn("pages matching `**/*.md` excluding `release-notes/**`", text)
+        self.assertIn("- [use/](https://github.com/o/docs/tree/main/documentation/docs/use): 1 page", text)
+
+    def test_unknown_name_lists_every_place(self):
+        root = Path(tempfile.mkdtemp())
+        (root / "src").mkdir()
+        (root / "src" / "a.c").write_text('"KNOWN_ONE"\n', encoding="utf-8")
+        (root / "docs").mkdir()
+        (root / "docs" / "p.md").write_text("".join(f"Line `GONE_NAME` {i}.\n" for i in range(7)), encoding="utf-8")
+        prof = write_profile(
+            "items:\n  - {kind: k, source: regex, files: [src/a.c], pattern: '\"(?P<name>[A-Z_]+)\"', "
+            "docs_names: {pattern: '[A-Z]+_[A-Z_]+'}}\n"
+        )
+        text = self.summary(prof, root)
+        tail = text.split("## Names in the docs")[1]
+        inline, rest = tail.split("<details>")
+        self.assertIn(f"[docs/p.md:5]({self.DOCS}/docs/p.md?plain=1#L5)", inline)
+        self.assertNotIn("docs/p.md:6", inline)
+        self.assertIn("<summary>2 more places</summary>", rest)
+        self.assertIn(f"- [docs/p.md:7]({self.DOCS}/docs/p.md?plain=1#L7)", rest)
+
+
 class UnknownNamesTest(unittest.TestCase):
     """docs_names: names in the docs that look like an item but aren't in the code."""
 

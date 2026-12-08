@@ -156,8 +156,10 @@ def has_heading(path, want):
 def url(base, path, line=""):
     """base/path[#Lline] with the path percent-encoded, or "" without a base. Markdown files get
     ?plain=1 with a line, since GitHub ignores line anchors on rendered Markdown."""
-    if not base or not path:
+    if not base:
         return ""
+    if not path:
+        return base.rstrip("/")
     plain = "?plain=1" if line and path.lower().endswith((".md", ".markdown")) else ""
     return f"{base.rstrip('/')}/{quote(path, safe='/')}" + (f"{plain}#L{line}" if line else "")
 
@@ -167,6 +169,39 @@ def md_link(text, target):
     if not target:
         return f"`{text}`"
     return "[" + text.replace("[", "\\[").replace("]", "\\]") + f"]({target})"
+
+
+MAX_REFS = 20
+DETAILS_BUDGET = 40000  # characters of summary after which mention lists are left out
+
+
+def mention_lines(path, names):
+    """Line numbers of a page where an item is mentioned, by the same rule as mentioned()."""
+    return [n for n, _h, spans in line_spans(safeio.read_text(path)) if mentioned(names, spans)]
+
+
+def details(summary, refs, docs_url, more_in):
+    """A collapsible list of page:line references, linked when docs_url is set."""
+    shown = [f"- {md_link(f'{p}:{n}', url(docs_url, p, n)) if docs_url else f'{p}:{n}'}" for p, n in refs[:MAX_REFS]]
+    if len(refs) > MAX_REFS:
+        shown.append(f"- … {len(refs) - MAX_REFS} more in {more_in}")
+    return ["", "<details>", f"<summary>{summary}</summary>", "", *shown, "", "</details>", ""]
+
+
+def searched(pages, mention_globs, exclude_globs, docs_url):
+    """The Searched section: which pages were searched for mentions, counted per top folder."""
+    per = Counter(p.split("/", 1)[0] if "/" in p else "." for p in pages)
+    tree = docs_url.replace("/blob/", "/tree/", 1) if docs_url else ""
+    scope = ", ".join(f"`{g}`" for g in mention_globs) + (
+        " excluding " + ", ".join(f"`{g}`" for g in exclude_globs) if exclude_globs else ""
+    )
+    md = ["", "## Searched", "", f"{len(pages)} pages matching {scope}. Items marked not mentioned appear on none of them.", ""]
+    for folder, n in sorted(per.items()):
+        label = "(top level)" if folder == "." else f"{folder}/"
+        md.append(
+            f"- {md_link(label, url(tree, '' if folder == '.' else folder) or tree) if tree else label}: {n} page{'s' if n != 1 else ''}"
+        )
+    return md
 
 
 def gap_line(r, code_url, docs_url):
@@ -189,7 +224,7 @@ def run(items, docs, out, page_globs, ignore_globs, mention_globs, exclude_globs
     pages = page_index(docs, mention_globs, exclude_globs) if mention_globs else {}
     index, order = mention_index(pages), {p: i for i, p in enumerate(pages)}
     ids_by_kind = defaultdict(set)
-    rows = []
+    rows, hit_pages = [], {}
     for it in items:
         kind, iid = it["kind"], it["id"]
         ids_by_kind[kind].add(iid)
@@ -227,6 +262,7 @@ def run(items, docs, out, page_globs, ignore_globs, mention_globs, exclude_globs
             status=status, detail=detail, mentions=len(hits), pages=";".join(hits[:5]), deprecated_in_use=";".join(dep_pages)
         )
         rows.append(row)
+        hit_pages[(kind, iid)] = (hits, names)
 
     orphans = []
     for spec in page_globs:
@@ -260,10 +296,29 @@ def run(items, docs, out, page_globs, ignore_globs, mention_globs, exclude_globs
     oc = Counter((o["kind"], o["reason"]) for o in orphans)
     md += [f"| {k} | orphan page: {r} | {n} |" for (k, r), n in sorted(oc.items())]
     cap = 50
-    for status in ("undocumented", "missing_heading", "not_on_page", "not_mentioned"):
+    gap_statuses = ("undocumented", "missing_heading", "not_on_page", "not_mentioned")
+    if any(r["status"] in gap_statuses for r in rows):
+        md += searched(pages, mention_globs, exclude_globs, docs_url)
+    trimmed = False
+    for status in gap_statuses:
         gap = [r for r in rows if r["status"] == status]
         if gap:
-            md += ["", f"## {status} ({len(gap)})", ""] + [gap_line(r, code_url, docs_url) for r in gap[:cap]]
+            md += ["", f"## {status} ({len(gap)})", ""]
+            for r in gap[:cap]:
+                md.append(gap_line(r, code_url, docs_url))
+                hits, names = hit_pages[(r["kind"], r["id"])]
+                refs = [(p, n) for p in hits for n in mention_lines(docs / p, names)]
+                if refs and len("\n".join(md)) > DETAILS_BUDGET:
+                    if not trimmed:
+                        md.append("- (mention lists for the rest are left out to keep the report short; see coverage.csv)")
+                        trimmed = True
+                elif refs:
+                    md += details(
+                        f"Mentioned in {len(refs)} place" + ("s" if len(refs) != 1 else ""),
+                        refs,
+                        docs_url,
+                        "coverage.csv (pages)",
+                    )
             if len(gap) > cap:
                 md.append(f"- … {len(gap) - cap} more in coverage.csv")
     dep = [r for r in rows if r["deprecated_in_use"]]

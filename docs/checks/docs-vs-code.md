@@ -11,7 +11,7 @@ python scripts/profile_coverage.py valkey --code ../valkey --docs ../valkey-doc 
 
 `valkey` is a built-in profile (`profiles/valkey.yml`), and so are `pg_tde` (`profiles/pg_tde.yml`) and `pmm` (`profiles/pmm.yml`), for Percona pg_tde and Percona Monitoring and Management. Each keeps its docs and code in one repo, so pass the same checkout as `--code` and `--docs`. Pass a path instead to use your own: `python scripts/profile_coverage.py ./my-profile.yml --code … --docs …`.
 
-To make the summary link each finding, pass `--code-url` and `--docs-url`, the https addresses of the top of each checkout, such as `https://github.com/percona/pmm/blob/<commit>` for the code and `https://github.com/percona/pmm/blob/main` for the docs. Each gap then links the code file at the line the item is declared on, and the page the profile expects it on, if there is one. Names in the docs that aren't in the code link to each page and line. The workflow passes both, with the code at the commit it checked.
+To make the summary link each finding, pass `--code-url` and `--docs-url`, the https addresses of the top of each checkout, such as `https://github.com/percona/pmm/blob/<commit>` for the code and `https://github.com/percona/pmm/blob/main` for the docs. Each gap then links the code file at the line the item is declared on, and the page the profile expects it on, if there is one. Names in the docs that aren't in the code link every page and line they appear on, the first five inline and the rest in an expandable list. Each gap also gets an expandable list of the exact lines where it is mentioned on other pages, and a Searched section lists the pages that were searched, per folder, with a link to each folder. The workflow passes both, with the code at the commit it checked.
 
 The run exits with 0 when it completes, with or without findings, and with 1 on a profile error. A profile error includes docs globs that match no page under `--docs`, or an item's `files` that match nothing under `--code`.
 
@@ -22,7 +22,7 @@ An item can need its own page, a heading (on its own page, or a heading per item
 | `items.csv` | Everything the profile extracted from the code, with the file (`source_path`) and, for `regex` items, the line (`source_line`) it was found on |
 | `coverage.csv` | One row per item: `documented`, `missing_heading`, `not_on_page`, `undocumented`, `no_page_mentioned`, `mentioned`, `not_mentioned`, `documented_elsewhere`, `skipped`; pages mentioning it; deprecated pages still using it |
 | `orphans.csv` | Doc pages with no matching item (removed or renamed in the code) |
-| `unknown_names.csv` | Names in the docs that look like an item but match none in the code, with `page:line` references. Empty unless the profile sets `docs_names` |
+| `unknown_names.csv` | Names in the docs that look like an item but match none in the code, with every `page:line` reference. Empty unless the profile sets `docs_names` |
 | `coverage_summary.md` | Counts and gap lists, plus the unknown names |
 | `nav_coverage.csv` / `nav_summary.md` | Valkey profile only: menu coverage, unused menu entries, groups missing from `groups.json` |
 

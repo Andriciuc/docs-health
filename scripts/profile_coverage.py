@@ -350,10 +350,10 @@ def is_placeholder(name, next_char, known):
     return cut and any(k.startswith(name) for k in known)
 
 
-def unknown_names(profile, items, docs, globs, exclude, max_refs=5):
+def unknown_names(profile, items, docs, globs, exclude):
     """Find names in the docs that look like an item (docs_names.pattern) but match no item from the code.
 
-    Returns rows: kind, name (as first spelled in the docs), refs (page:line, first max_refs), count. Known names are every
+    Returns rows: kind, name (as first spelled in the docs), refs (every page:line, "; "-separated), count. Known names are every
     item's id, name and aliases of any kind. A name is reported once, under the first kind whose pattern finds it.
     """
     specs = [
@@ -399,7 +399,7 @@ def unknown_names(profile, items, docs, globs, exclude, max_refs=5):
                             if f"{rel}:{n}" not in refs:
                                 refs.append(f"{rel}:{n}")
     return [
-        {"kind": kind_of[name], "name": spelled[name], "refs": "; ".join(refs[:max_refs]), "count": len(refs)}
+        {"kind": kind_of[name], "name": spelled[name], "refs": "; ".join(refs), "count": len(refs)}
         for name, refs in sorted(found.items(), key=lambda x: (kind_of[x[0]], x[0]))
     ]
 
@@ -415,6 +415,9 @@ def linked_refs(refs, docs_url):
     return "; ".join(out)
 
 
+INLINE_REFS = 5
+
+
 def write_unknown(rows, out, docs_url=""):
     with open(out / "unknown_names.csv", "w", newline="", encoding="utf-8") as f:
         w = safeio.DictWriter(f, fieldnames=["kind", "name", "refs", "count"])
@@ -425,11 +428,14 @@ def write_unknown(rows, out, docs_url=""):
             f"\n## Names in the docs that aren't in the code ({len(rows)})\n",
             "Each looks like an item but matches none in the code: a typo, a renamed item, or one that was removed.\n",
         ]
-        lines += [
-            f"- {r['kind']} `{r['name']}`: {linked_refs(r['refs'], docs_url)}"
-            + (f" (+{r['count'] - 5} more)" if r["count"] > 5 else "")
-            for r in rows
-        ]
+        for r in rows:
+            refs = r["refs"].split("; ")
+            lines.append(f"- {r['kind']} `{r['name']}`: {linked_refs('; '.join(refs[:INLINE_REFS]), docs_url)}")
+            if len(refs) > INLINE_REFS:
+                rest = [(p, n) for p, _, n in (ref.rpartition(":") for ref in refs[INLINE_REFS:])]
+                lines += docs_coverage.details(
+                    f"{len(rest)} more place" + ("s" if len(rest) != 1 else ""), rest, docs_url, "unknown_names.csv"
+                )
         with open(out / "coverage_summary.md", "a", encoding="utf-8") as f:
             f.write("\n".join(lines) + "\n")
 
