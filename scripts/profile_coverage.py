@@ -207,6 +207,10 @@ def records(spec, code):
     files = []
     for g in spec["files"]:
         files += safeio.files(code, g)
+    if not files:
+        raise ProfileError(
+            f"kind {spec['kind']}: no files match {spec['files']} under {code}; check --code and the profile's files"
+        )
     seen = set()
     for f in files:
         if f in seen:
@@ -394,13 +398,25 @@ def _valkey_nav(docs, items_csv, out):
 CHECKS = {"valkey_nav": _valkey_nav}
 
 
+def has_pages(docs: Path, globs: list[str], exclude: list[str]) -> bool:
+    """True when at least one file under docs matches globs and none of exclude."""
+    for g in globs:
+        for f in safeio.files(docs, g):
+            if not any(fnmatch.fnmatch(f.relative_to(docs).as_posix(), x) for x in exclude):
+                return True
+    return False
+
+
 def run(profile_spec, code, docs, out):
     profile = load_profile(resolve_profile(profile_spec))
+    d = profile.get("docs") or {}
+    mention_globs = d.get("mention_globs") or ["**/*.md"]
+    if not has_pages(Path(docs), mention_globs, d.get("exclude_globs") or []):
+        raise ProfileError(f"no docs pages match {mention_globs} under {docs}; check --docs and the profile's mention_globs")
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     items = extract(profile, code)
     write_items(items, out / "items.csv")
-    d = profile.get("docs") or {}
     page_globs = [f"{k}={v}" for k, v in (d.get("page_globs") or {}).items()]
     # also_in with counts_as_documented: an item the docs don't mention but the code-side
     # reference file does (e.g. valkey.conf) is documented_elsewhere, not a gap.
@@ -422,11 +438,11 @@ def run(profile_spec, code, docs, out):
         out,
         page_globs,
         d.get("ignore_globs") or [],
-        d.get("mention_globs") or ["**/*.md"],
+        mention_globs,
         d.get("exclude_globs") or [],
         adjust=adjust,
     )
-    unknown = unknown_names(profile, items, docs, d.get("mention_globs") or ["**/*.md"], d.get("exclude_globs") or [])
+    unknown = unknown_names(profile, items, docs, mention_globs, d.get("exclude_globs") or [])
     write_unknown(unknown, out)
     for name in profile.get("checks") or []:
         CHECKS[name](Path(docs), out / "items.csv", out)
