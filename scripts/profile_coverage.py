@@ -353,7 +353,7 @@ def is_placeholder(name, next_char, known):
 def unknown_names(profile, items, docs, globs, exclude, max_refs=5):
     """Find names in the docs that look like an item (docs_names.pattern) but match no item from the code.
 
-    Returns rows: kind, name, refs (page:line, first max_refs), count. Known names are every
+    Returns rows: kind, name (as first spelled in the docs), refs (page:line, first max_refs), count. Known names are every
     item's id, name and aliases of any kind. A name is reported once, under the first kind whose pattern finds it.
     """
     specs = [
@@ -372,7 +372,7 @@ def unknown_names(profile, items, docs, globs, exclude, max_refs=5):
     for it in items:
         known |= {it["id"].lower(), it["name"].lower()} | {a.lower() for a in it["aliases"].split(";") if a}
     docs = Path(docs)
-    found, kind_of = {}, {}
+    found, kind_of, spelled = {}, {}, {}
     seen_pages = set()
     for g in globs:
         for f in safeio.files(docs, g):
@@ -386,18 +386,20 @@ def unknown_names(profile, items, docs, globs, exclude, max_refs=5):
                         continue
                     for m in pat.finditer(line):
                         group = 1 if m.groups() else 0
-                        name = m.group(group).lower()
+                        raw = m.group(group)
+                        name = raw.lower()
                         if not name or name in known or name in ignore:
                             continue
                         if is_placeholder(name, line[m.end(group) : m.end(group) + 1], known):
                             continue
                         kind_of.setdefault(name, kind)
+                        spelled.setdefault(name, raw)
                         if kind_of[name] == kind:
                             refs = found.setdefault(name, [])
                             if f"{rel}:{n}" not in refs:
                                 refs.append(f"{rel}:{n}")
     return [
-        {"kind": kind_of[name], "name": name, "refs": "; ".join(refs[:max_refs]), "count": len(refs)}
+        {"kind": kind_of[name], "name": spelled[name], "refs": "; ".join(refs[:max_refs]), "count": len(refs)}
         for name, refs in sorted(found.items(), key=lambda x: (kind_of[x[0]], x[0]))
     ]
 
