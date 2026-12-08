@@ -135,6 +135,7 @@ scripts/
 profiles/
   valkey.yml              Built-in profile: valkey commands and config vs valkey-doc
   pg_tde.yml              Built-in profile: pg_tde settings, SQL functions and CLI tools vs its docs
+  pmm.yml                 Built-in profile: PMM Server and pmm-agent environment variables vs its docs
 tests/                    Fixtures, unit tests and security regression tests
 .github/workflows/
   docs-coverage.yml       Reusable: docs vs code, for any pair you define
