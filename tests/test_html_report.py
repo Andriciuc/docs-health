@@ -42,3 +42,17 @@ class HtmlReportTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DetailsTest(unittest.TestCase):
+    def test_details_lines_render(self):
+        out = html_report.md_to_html("<details>\n<summary>2 more `places`</summary>\n\n- a\n\n</details>", "t")
+        self.assertIn("<details>", out)
+        self.assertIn("<summary>2 more <code>places</code></summary>", out)
+        self.assertIn("</details>", out)
+
+    def test_other_html_stays_escaped(self):
+        out = html_report.md_to_html("<details open>\n<summary>x<b>y</b></summary>\n<script>z</script>", "t")
+        self.assertNotIn("<details", out.replace("&lt;details", ""))
+        self.assertNotIn("<summary>", out)
+        self.assertNotIn("<script>", out)

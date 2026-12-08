@@ -65,6 +65,9 @@ def inline(text):
     return re.sub("\x00(\\d+)\x00", lambda m: codes[int(m.group(1))], s)
 
 
+SUMMARY = re.compile(r"^<summary>([^<>]*)</summary>$")
+
+
 def md_to_html(text, id_prefix):
     lines = text.splitlines()
     out, i, para = [], 0, []
@@ -122,6 +125,17 @@ def md_to_html(text, id_prefix):
                     break
                 i += 1
             out.append("<%s>%s</%s>" % (tag, "".join("<li>%s</li>" % inline(x) for x in items), tag))
+            continue
+        if line.strip() in ("<details>", "</details>"):
+            flush()
+            out.append(line.strip())
+            i += 1
+            continue
+        m = SUMMARY.match(line.strip())
+        if m:
+            flush()
+            out.append("<summary>%s</summary>" % inline(m.group(1)))
+            i += 1
             continue
         if not line.strip():
             flush()
