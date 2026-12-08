@@ -23,6 +23,10 @@ on:
         description: Docs branch, tag or commit
         type: string
         default: main
+      docs_root:
+        description: Folder in the docs repo that the profile's docs globs start from; empty = the profile's docs.root, "." = the repo root
+        type: string
+        default: ""
       code_repo:
         description: Code repo (owner/name)
         type: string
@@ -72,6 +76,7 @@ jobs:
     env:
       DOCS_REPO: ${{ inputs.docs_repo }}
       DOCS_REF: ${{ inputs.docs_ref }}
+      DOCS_ROOT: ${{ inputs.docs_root }}
       CODE_REPO: ${{ inputs.code_repo }}
       CODE_REF_IN: ${{ inputs.code_ref }}
       PROFILE: ${{ inputs.profile }}
@@ -89,6 +94,9 @@ jobs:
           for r in "$DOCS_REF" "$CODE_REF_IN"; do
             [[ "$r" =~ $ref_re && "$r" != -* && "$r" != *..* ]] || fail "unsafe ref: $r"
           done
+          if [[ -n "$DOCS_ROOT" ]]; then
+            [[ "$DOCS_ROOT" =~ ^[A-Za-z0-9._/-]{1,200}$ && "$DOCS_ROOT" != /* && "$DOCS_ROOT" != -* && "$DOCS_ROOT" != *..* ]] || fail "docs_root must be a relative folder"
+          fi
           [[ -z "$ASSIGNEE" || "$ASSIGNEE" =~ ^[A-Za-z0-9-]{1,39}$ ]] || fail "assignee must be a GitHub login"
           if [[ "$PROFILE" == ./* ]]; then
             [[ "$PROFILE" =~ ^\./[A-Za-z0-9._/-]+\.ya?ml$ && "$PROFILE" != *..* ]] || fail "profile path must be ./something.yml inside the calling repo"
@@ -172,7 +180,10 @@ jobs:
       - name: Run coverage
         env:
           PROFILE_FILE: ${{ steps.profile.outputs.file }}
-        run: python -I skill/scripts/profile_coverage.py "$PROFILE_FILE" --code code --docs docs --out cov
+        run: |
+          args=(--code code --docs docs --out cov)
+          if [[ -n "$DOCS_ROOT" ]]; then args+=(--docs-root "$DOCS_ROOT"); fi
+          python -I skill/scripts/profile_coverage.py "$PROFILE_FILE" "${args[@]}"
 
       - name: Name this run
         id: meta
