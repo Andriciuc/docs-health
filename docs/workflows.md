@@ -16,6 +16,7 @@ Refs accept a branch, a tag, a commit, or `latest-tag` (the newest `X.Y.Z` / `vX
 | Input | Default | Meaning |
 |---|---|---|
 | `docs_repo`, `docs_ref` | required, `main` | The docs |
+| `docs_root` | `""` | Folder in the docs repo that the profile's docs globs start from. Empty uses the profile's `docs.root`; `.` is the repo root. See [Write your own profile](checks/write-a-profile.md) |
 | `code_repo`, `code_ref` | required, `latest-tag` | The code they document |
 | `profile` | required | Built-in name (`valkey`) or `./path/to/profile.yml` in the calling repo. See [Write your own profile](checks/write-a-profile.md). If the profile sets `docs_names`, the report and the issue also list [names in the docs that aren't in the code](checks/docs-vs-code.md#names-in-the-docs-that-arent-in-the-code) |
 | `name` | derived | Label for titles and artifact names |

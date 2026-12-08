@@ -95,6 +95,7 @@ jobs:
     with:
       profile: ./profiles/valkey.yml      # profile file in the calling repo
       docs_repo: valkey-io/valkey-doc
+      docs_root: "."                      # exercises the docs_root input
       code_repo: valkey-io/valkey
       code_ref: unstable
       name: ci-coverage-path
