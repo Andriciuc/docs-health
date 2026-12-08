@@ -49,6 +49,7 @@ FIELDS = [
     "aliases",
     "expected_page",
     "require_heading",
+    "require_mention",
     "skip_reason",
     "source_path",
     "source_line",
@@ -303,6 +304,8 @@ def extract(profile, code):
                     row[col] = render(tmpl, vals)
             if expect.get("page"):
                 row["expected_page"] = render(expect["page"], vals)
+                if expect.get("mention"):
+                    row["require_mention"] = "yes"
                 when = heading.get("when_field")
                 if heading.get("text") and (not when or vals.get(when) not in (None, "", [], {})):
                     row["require_heading"] = render(heading["text"], vals)

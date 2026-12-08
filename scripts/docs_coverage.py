@@ -17,6 +17,7 @@ Per item:
   no_page_mentioned  expected_page missing, but the item is mentioned in searched pages
   mentioned        no expected_page; the item appears in code formatting in a searched page
   not_mentioned    no expected_page; no such mention
+  not_on_page      expected_page exists, but with require_mention the item isn't mentioned on it
   (profiles can add documented_elsewhere: found in a code-side reference file instead)
 
 A mention is a backticked span or a fenced code line that equals the item's
@@ -167,6 +168,10 @@ def run(items, docs, out, page_globs, ignore_globs, mention_globs, exclude_globs
                     status, detail = "undocumented", f"no {exp}"
             elif req and not has_heading(p, req):
                 status, detail = "missing_heading", f"no '## {req}' heading"
+            elif it.get("require_mention") == "yes" and not mentioned(
+                names, (pages.get(exp) or scan_page(safeio.read_text(p)))[1]
+            ):
+                status, detail = "not_on_page", f"not on {exp}" + (f"; mentioned on {', '.join(hits[:3])}" if hits else "")
             else:
                 status = "documented"
         else:
@@ -213,7 +218,7 @@ def run(items, docs, out, page_globs, ignore_globs, mention_globs, exclude_globs
     oc = Counter((o["kind"], o["reason"]) for o in orphans)
     md += [f"| {k} | orphan page: {r} | {n} |" for (k, r), n in sorted(oc.items())]
     cap = 50
-    for status in ("undocumented", "missing_heading", "not_mentioned"):
+    for status in ("undocumented", "missing_heading", "not_on_page", "not_mentioned"):
         gap = [r for r in rows if r["status"] == status]
         if gap:
             md += ["", f"## {status} ({len(gap)})", ""] + [

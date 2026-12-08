@@ -18,7 +18,7 @@ An item can need its own page, a heading (on its own page, or a heading per item
 | File | Contents |
 |---|---|
 | `items.csv` | Everything the profile extracted from the code, with the file (`source_path`) and, for `regex` items, the line (`source_line`) it was found on |
-| `coverage.csv` | One row per item: `documented`, `missing_heading`, `undocumented`, `no_page_mentioned`, `mentioned`, `not_mentioned`, `documented_elsewhere`, `skipped`; pages mentioning it; deprecated pages still using it |
+| `coverage.csv` | One row per item: `documented`, `missing_heading`, `not_on_page`, `undocumented`, `no_page_mentioned`, `mentioned`, `not_mentioned`, `documented_elsewhere`, `skipped`; pages mentioning it; deprecated pages still using it |
 | `orphans.csv` | Doc pages with no matching item (removed or renamed in the code) |
 | `unknown_names.csv` | Names in the docs that look like an item but match none in the code, with `page:line` references. Empty unless the profile sets `docs_names` |
 | `coverage_summary.md` | Counts and gap lists, plus the unknown names |
