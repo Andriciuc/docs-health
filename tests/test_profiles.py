@@ -150,6 +150,12 @@ class PmmProfileTest(unittest.TestCase):
     def test_unknown_names(self):
         self.assertEqual(self.unknown, ["pmm_gone_setting"])
 
+    def test_source_line(self):
+        with open(self.out / "items.csv", newline="", encoding="utf-8") as f:
+            lines = {r["id"]: (r["source_path"], r["source_line"]) for r in csv.DictReader(f)}
+        self.assertEqual(lines["PMM_DATA_RETENTION"], ("managed/utils/envvars/parser.go", "6"))
+        self.assertEqual(lines["PMM_AGENT_LISTEN_PORT"], ("agent/config/config.go", "5"))
+
 
 class EmptyMatchTest(unittest.TestCase):
     """A run whose globs find nothing fails instead of reporting every item as a gap."""

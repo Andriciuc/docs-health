@@ -26,6 +26,7 @@ Stdlib + PyYAML.
 """
 
 import argparse
+import bisect
 import fnmatch
 import json
 import re
@@ -50,6 +51,7 @@ FIELDS = [
     "require_heading",
     "skip_reason",
     "source_path",
+    "source_line",
     "group",
     "container",
     "since",
@@ -235,8 +237,11 @@ def records(spec, code):
             flags = 0
             for name in spec.get("flags", ["MULTILINE"]):
                 flags |= REGEX_FLAGS[name]
+            starts = [0] + [i + 1 for i, c in enumerate(text) if c == "\n"]
             for m in re.finditer(spec["pattern"], text, flags):
                 vals = dict(base)
+                at = m.start("name") if "name" in m.groupdict() else m.start(1 if m.groups() else 0)
+                vals["line"] = str(bisect.bisect_right(starts, at))
                 vals.update({k: (v or "") for k, v in m.groupdict().items()})
                 vals.setdefault("name", m.group(1) if m.groups() else m.group(0))
                 yield vals, rel
@@ -290,6 +295,7 @@ def extract(profile, code):
                 name=render(spec.get("name", "{id}"), vals) or item_id,
                 aliases=render(spec.get("aliases", ""), vals),
                 source_path=rel,
+                source_line=vals.get("line", ""),
                 skip_reason=skip_reason(spec.get("skip_when"), vals),
             )
             for col, tmpl in (spec.get("fields") or {}).items():
