@@ -141,6 +141,7 @@ class PmmProfileTest(unittest.TestCase):
                 ("server-env", "PMM_CLICKHOUSE_ADDR"): "not_mentioned",
                 ("server-env", "PMM_INSTALL_METHOD"): "skipped",
                 ("server-env", "PMM_DEV_"): "skipped",
+                ("server-env", "PMM_PROMSCRAPE_MAX_SCRAPE_SIZE"): "not_mentioned",
                 ("agent-env", "PMM_AGENT_LISTEN_PORT"): "mentioned",
                 ("agent-env", "PMM_AGENT_SETUP_AZ"): "not_mentioned",
             },

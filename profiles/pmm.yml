@@ -4,24 +4,54 @@
 name: pmm
 code:
   sparse:
-    - managed/utils/envvars/parser.go
-    - managed/utils/env/env.go
-    - managed/utils/secrets/secrets.go
     - managed/cmd/pmm-managed/main.go
+    - managed/cmd/pmm-managed-init/main.go
+    - managed/cmd/pmm-managed-starlark/main.go
+    - managed/services/agents/vmagent.go
+    - managed/services/config/config.go
+    - managed/services/encryption/encryption_rotation.go
+    - managed/services/ha/haservice.go
+    - managed/services/om/extensions_connection.go
+    - managed/services/server/updater.go
+    - managed/services/supervisord/supervisord.go
+    - managed/services/telemetry/config.go
+    - managed/utils/distribution/distribution_util.go
+    - managed/utils/encryption/cipher.go
+    - managed/utils/encryption/provider.go
+    - managed/utils/env/env.go
+    - managed/utils/envvars/parser.go
+    - managed/utils/secrets/secrets.go
+    - qan-api2/main.go
+    - qan-api2/pmmdb.go
     - agent/config/config.go
     - agent/cmd/pmm-agent-entrypoint/main.go
 docs:
   mention_globs: ["documentation/docs/**/*.md"]
 items:
-  # PMM Server environment variables: quoted names in the parser, env constants, secrets and pmm-managed flags.
+  # PMM Server environment variables: quoted names in each non-test pmm-managed and qan-api2 file that declares one.
   - kind: server-env
     source: regex
     files:
-      - managed/utils/envvars/parser.go
-      - managed/utils/env/env.go
-      - managed/utils/secrets/secrets.go
       - managed/cmd/pmm-managed/main.go
-    pattern: '"(?P<name>PMM_[A-Z0-9_]+)"'
+      - managed/cmd/pmm-managed-init/main.go
+      - managed/cmd/pmm-managed-starlark/main.go
+      - managed/services/agents/vmagent.go
+      - managed/services/config/config.go
+      - managed/services/encryption/encryption_rotation.go
+      - managed/services/ha/haservice.go
+      - managed/services/om/extensions_connection.go
+      - managed/services/server/updater.go
+      - managed/services/supervisord/supervisord.go
+      - managed/services/telemetry/config.go
+      - managed/utils/distribution/distribution_util.go
+      - managed/utils/encryption/cipher.go
+      - managed/utils/encryption/provider.go
+      - managed/utils/env/env.go
+      - managed/utils/envvars/parser.go
+      - managed/utils/secrets/secrets.go
+      - qan-api2/main.go
+      - qan-api2/pmmdb.go
+    pattern: '"(?P<name>PMM_(?!AGENT_)[A-Z0-9_]+)"'
     skip_when:
       - { field: name, matches: '_$', reason: prefix }
       - { field: name, matches: '^PMM_(DEV|TEST)_', reason: development }
