@@ -138,7 +138,7 @@ class PmmProfileTest(unittest.TestCase):
             {
                 ("server-env", "PMM_DATA_RETENTION"): "mentioned",
                 ("server-env", "PMM_ENABLE_OM"): "not_mentioned",
-                ("server-env", "PMM_CLICKHOUSE_ADDR"): "not_mentioned",
+                ("server-env", "PMM_CLICKHOUSE_ADDR"): "mentioned",
                 ("server-env", "PMM_INSTALL_METHOD"): "skipped",
                 ("server-env", "PMM_DEV_"): "skipped",
                 ("server-env", "PMM_PROMSCRAPE_MAX_SCRAPE_SIZE"): "not_mentioned",
@@ -198,6 +198,32 @@ class DocsRootTest(unittest.TestCase):
             pc.load_profile(write_profile("docs: {root: ../up}\nitems:\n  - {kind: x, source: regex, files: [a], pattern: x}\n"))
         with self.assertRaisesRegex(pc.ProfileError, "docs root"):
             self.status("documentation/docs", "*.md", docs_root="/etc")
+
+
+class TargetPageTest(unittest.TestCase):
+    """expect: {page, mention: true}: the item must be mentioned on that one page."""
+
+    def test_statuses(self):
+        prof = write_profile(
+            "docs:\n  mention_globs: ['documentation/docs/**/*.md']\n  exclude_globs: ['documentation/docs/release-notes/**']\n"
+            "items:\n  - {kind: env, source: regex, files: ['managed/**/parser.go'], "
+            "pattern: '\"(?P<name>PMM_(DATA_RETENTION|ENABLE_OM|CLICKHOUSE_ADDR))\"', "
+            "expect: {page: documentation/docs/env.md, mention: true}}\n"
+        )
+        fix = FIX.parent / "pmm"
+        _p, _i, rows, _o = pc.run(prof, fix, fix, tempfile.mkdtemp())
+        got = {r["id"]: (r["status"], r["detail"]) for r in rows}
+        self.assertEqual(
+            got,
+            {
+                "PMM_DATA_RETENTION": ("documented", ""),
+                "PMM_ENABLE_OM": ("not_on_page", "not on documentation/docs/env.md"),
+                "PMM_CLICKHOUSE_ADDR": (
+                    "not_on_page",
+                    "not on documentation/docs/env.md; mentioned on documentation/docs/install.md",
+                ),
+            },
+        )
 
 
 class UnknownNamesTest(unittest.TestCase):
