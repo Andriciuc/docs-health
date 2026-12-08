@@ -1,5 +1,5 @@
 # Built-in profile: percona/pmm. Docs and code are in the same repo (docs in documentation/).
-# PMM Server and pmm-agent environment variables each need a mention.
+# Each code source is paired with one reference page, and every item must be mentioned on that page.
 # docs_names reports PMM_* and PMM_AGENT_* names in the docs that aren't in the code.
 name: pmm
 code:
@@ -58,7 +58,7 @@ items:
       - { field: name, matches: '_$', reason: prefix }
       - { field: name, matches: '^PMM_(DEV|TEST)_', reason: development }
       - { field: name, matches: '^PMM_(INSTALL|DISTRIBUTION)_METHOD$', reason: internal }
-    expect: { mention: true }
+    expect: { page: install-pmm/install-pmm-server/deployment-options/docker/env_var.md, mention: true }
     docs_names:
       pattern: '(?<!\w)PMM_(?!AGENT_|DEV_|TEST_)[A-Z0-9_]+(?!\w)'
       # Shell variables, placeholders and link labels in the docs, not server settings.
@@ -70,5 +70,5 @@ items:
     source: regex
     files: [agent/config/config.go, agent/cmd/pmm-agent-entrypoint/main.go]
     pattern: 'Envar\("(?P<name>PMM_AGENT_[A-Z0-9_]+)"\)'
-    expect: { mention: true }
+    expect: { page: use/commands/pmm-agent.md, mention: true }
     docs_names: { pattern: '(?<!\w)PMM_AGENT_[A-Z0-9_]+(?!\w)' }

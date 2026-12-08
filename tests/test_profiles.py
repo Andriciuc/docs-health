@@ -120,6 +120,9 @@ class ProfileSafetyTest(unittest.TestCase):
             pc.resolve_profile("nope")
 
 
+ENV_PAGE = "install-pmm/install-pmm-server/deployment-options/docker/env_var.md"
+
+
 class PmmProfileTest(unittest.TestCase):
     """Built-in pmm profile against a small fixture shaped like percona/pmm."""
 
@@ -128,7 +131,7 @@ class PmmProfileTest(unittest.TestCase):
         fix = FIX.parent / "pmm"
         cls.out = Path(tempfile.mkdtemp())
         _profile, _items, rows, _orphans = pc.run("pmm", fix, fix, cls.out)
-        cls.status = {(r["kind"], r["id"]): r["status"] for r in rows}
+        cls.status = {(r["kind"], r["id"]): (r["status"], r["detail"]) for r in rows}
         with open(cls.out / "unknown_names.csv", newline="", encoding="utf-8") as f:
             cls.unknown = sorted(r["name"] for r in csv.DictReader(f))
 
@@ -136,14 +139,14 @@ class PmmProfileTest(unittest.TestCase):
         self.assertEqual(
             self.status,
             {
-                ("server-env", "PMM_DATA_RETENTION"): "mentioned",
-                ("server-env", "PMM_ENABLE_OM"): "not_mentioned",
-                ("server-env", "PMM_CLICKHOUSE_ADDR"): "mentioned",
-                ("server-env", "PMM_INSTALL_METHOD"): "skipped",
-                ("server-env", "PMM_DEV_"): "skipped",
-                ("server-env", "PMM_PROMSCRAPE_MAX_SCRAPE_SIZE"): "not_mentioned",
-                ("agent-env", "PMM_AGENT_LISTEN_PORT"): "mentioned",
-                ("agent-env", "PMM_AGENT_SETUP_AZ"): "not_mentioned",
+                ("server-env", "PMM_DATA_RETENTION"): ("documented", ""),
+                ("server-env", "PMM_ENABLE_OM"): ("not_on_page", f"not on {ENV_PAGE}"),
+                ("server-env", "PMM_CLICKHOUSE_ADDR"): ("not_on_page", f"not on {ENV_PAGE}; mentioned on install.md"),
+                ("server-env", "PMM_INSTALL_METHOD"): ("skipped", "internal"),
+                ("server-env", "PMM_DEV_"): ("skipped", "prefix"),
+                ("server-env", "PMM_PROMSCRAPE_MAX_SCRAPE_SIZE"): ("not_on_page", f"not on {ENV_PAGE}"),
+                ("agent-env", "PMM_AGENT_LISTEN_PORT"): ("documented", ""),
+                ("agent-env", "PMM_AGENT_SETUP_AZ"): ("not_on_page", "not on use/commands/pmm-agent.md"),
             },
         )
 
