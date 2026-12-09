@@ -186,6 +186,7 @@ class PgTdeProfileTest(unittest.TestCase):
                 ("function", "pg_tde_version"): ("not_on_page", "not on functions.md; mentioned on how-to/upgrade.md"),
                 ("function", "pg_tde_key_info"): ("not_on_page", "not on functions.md"),
                 ("function", "pg_tdeam_handler"): ("skipped", "internal"),
+                ("function", "pg_tde_add_global_key_provider"): ("skipped", "generic"),
                 ("tool", "pg_tde_waldump"): ("documented", ""),
                 ("tool", "pg_tde_rewind"): (
                     "no_page_mentioned",

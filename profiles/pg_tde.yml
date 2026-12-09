@@ -26,6 +26,8 @@ items:
     flags: [IGNORECASE, MULTILINE]
     skip_when:
       - { field: name, matches: '^(pg_tde_ddl_command_\w+|pg_tdeam_handler|pg_tde_extension_initialize)$', reason: internal }
+      # Generic C entry points behind the documented typed helpers (_file, _vault_v2, _kmip).
+      - { field: name, matches: '^pg_tde_(add|change)_(database|global)_key_provider$', reason: generic }
     expect: { page: functions.md, mention: true }
     docs_names: { pattern: '(?<![\w.])(pg_tde_\w+)\s*\(' }
 
