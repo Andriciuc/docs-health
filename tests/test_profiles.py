@@ -186,7 +186,11 @@ class PgTdeProfileTest(unittest.TestCase):
                 ("function", "pg_tde_version"): ("not_on_page", "not on functions.md; mentioned on how-to/upgrade.md"),
                 ("function", "pg_tde_key_info"): ("not_on_page", "not on functions.md"),
                 ("function", "pg_tdeam_handler"): ("skipped", "internal"),
-                ("tool", "pg_tde_waldump"): ("mentioned", ""),
+                ("tool", "pg_tde_waldump"): ("documented", ""),
+                ("tool", "pg_tde_rewind"): (
+                    "no_page_mentioned",
+                    "no command-line-tools/pg-tde-rewind.md; covered only in other pages",
+                ),
             },
         )
 
