@@ -61,7 +61,9 @@ FIELDS = [
 ]
 SOURCES = ("json", "yaml", "regex")
 REGEX_FLAGS = {"MULTILINE": re.M, "DOTALL": re.S, "IGNORECASE": re.I}
-TEMPLATE = re.compile(r"\{(\w+)\}")
+TEMPLATE = re.compile(r"\{(\w+)(?::(\w+))?\}")
+# Template filters: {field:filter}. A fixed list; anything else is a profile error.
+TEMPLATE_FILTERS = {"dash": lambda s: s.replace("_", "-")}
 
 
 class ProfileError(ValueError):
@@ -201,7 +203,16 @@ def text_of(v):
 def render(template, values):
     if template is None:
         return ""
-    out = TEMPLATE.sub(lambda m: text_of(values.get(m.group(1))), str(template))
+
+    def sub(m):
+        text = text_of(values.get(m.group(1)))
+        if m.group(2) is None:
+            return text
+        if m.group(2) not in TEMPLATE_FILTERS:
+            raise ProfileError(f"unknown template filter {m.group(2)!r} in {template!r} (available: dash)")
+        return TEMPLATE_FILTERS[m.group(2)](text)
+
+    out = TEMPLATE.sub(sub, str(template))
     return " ".join(out.split())
 
 

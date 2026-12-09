@@ -49,7 +49,7 @@ Item keys:
 | `pattern`, `flags` | `regex` only. Named groups become fields; `name` (or the first group) is the item. Flags: `MULTILINE` (default), `DOTALL`, `IGNORECASE` |
 | `each` | `json`/`yaml` only: dotted path to a list or map of items inside each file. A file whose top level is a list gives one item per entry |
 | `unwrap: single-key` | `json`/`yaml`: the file is `{"NAME": {...}}`, so `NAME` becomes `{key}` |
-| `id`, `name`, `aliases` | Templates. `{field}` is replaced by a field's value; `{stem}`, `{path}` and `{file}` describe the source file, and `{line}` is the line a `regex` match starts on. `id` must be unique per kind; `aliases` is `;`-separated |
+| `id`, `name`, `aliases` | Templates. `{field}` is replaced by a field's value; `{stem}`, `{path}` and `{file}` describe the source file, and `{line}` is the line a `regex` match starts on. `{field:dash}` replaces `_` with `-`, such as `{name:dash}.md` for `pg_tde_waldump` → `pg-tde-waldump.md`; it is the only filter. `id` must be unique per kind; `aliases` is `;`-separated |
 | `fields` | Extra columns, as templates. `deprecated_since` and `replaced_by` (with the replacement in backticks) enable the "deprecated but still taught" check |
 | `skip_when` | List of conditions that mark an item as not meant to be documented: `{field, contains}`, `{field, equals}` or `{field, matches}`, plus an optional `reason` |
 | `expect` | `{mention: true}`: must appear in code formatting (backticks, code block or bold) in `mention_globs`. Or `{page: "…{id}…"}`: needs a page, optionally with `heading: {text, when_field}`. The page must have a heading that starts with `text` as a whole name (`Reply` matches "Reply (RESP3)"; `ext_add` doesn't match "ext_add_file"). `text` is a template, so several items can share one reference page with a heading each: `{page: "functions.md", heading: {text: "{name}"}}`. Or `{page: "…", mention: true}`: the item must be mentioned on that one page, with no fallback to other pages; otherwise it is `not_on_page`, and the report lists where else it is mentioned. Use it to pair a code file with the reference page that documents it |
@@ -65,7 +65,7 @@ Tips:
 - Run it locally against a checkout first, and open `items.csv`. If items are missing or wrong, fix the pattern before trusting any gaps.
 - With `mention: true`, a code span counts when it is the name, starts with it (`maxmemory 2mb`), or calls it as a function anywhere (`SELECT ext_verify_key();`), so SQL and API examples count as mentions.
 - Keep regexes anchored to how items are declared, not just to their name, or comments and tests will match too.
-- A profile can't run code. Templates only substitute fields, and `checks` come from a fixed list. Profiles from untrusted sources are still worth reading before you run them.
+- A profile can't run code. Templates only substitute fields (with the one fixed `dash` filter), and `checks` come from a fixed list. Profiles from untrusted sources are still worth reading before you run them.
 - Add `docs_names` once the forward check is clean. Start with the kinds that have a distinctive prefix (settings, functions), and read every finding: a few will be names that are right but not in the code, and belong in `ignore`.
 
 Run the tests with `python -m unittest discover -s tests`.

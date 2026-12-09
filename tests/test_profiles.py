@@ -110,6 +110,11 @@ class ProfileSafetyTest(unittest.TestCase):
         self.assertEqual(pc.render("{name.__class__} {name}", {"name": "a"}), "{name.__class__} a")
         self.assertEqual(pc.render("{container} {key}", {"key": "GET"}), "GET")
 
+    def test_template_filters(self):
+        self.assertEqual(pc.render("tools/{name:dash}.md", {"name": "pg_tde_waldump"}), "tools/pg-tde-waldump.md")
+        with self.assertRaisesRegex(pc.ProfileError, "unknown template filter 'upper'"):
+            pc.render("{name:upper}", {"name": "a"})
+
     def test_builtin_resolution(self):
         self.assertEqual(pc.resolve_profile("valkey").name, "valkey.yml")
         self.assertEqual(pc.load_profile(pc.resolve_profile("pg_tde"))["name"], "pg_tde")

@@ -5,6 +5,9 @@ The `v1` tag moves to the latest 1.x release; workflows that pin `@v1` get these
 
 ## [Unreleased]
 
+### Added
+- Profiles: templates accept `{field:dash}`, which replaces `_` with `-`, so items named `a_b` can be paired with pages named `a-b.md`. A profile that used `{field:other}` before, which was left as literal text, now fails with an error.
+
 ## [1.0.5] - 2026-12-02
 
 ### Added
