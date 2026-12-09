@@ -1,5 +1,6 @@
 # Built-in profile: percona/pg_tde. Docs and code are in the same repo (docs in documentation/).
-# Settings need a heading on variables.md; SQL functions and CLI tools need a mention;
+# Settings need a heading on variables.md and SQL functions a mention on functions.md;
+# CLI tools need a mention anywhere (cli-tools.md links them without code formatting);
 # docs_names reports pg_tde.* settings and pg_tde_*() calls in the docs that aren't in the code.
 name: pg_tde
 code:
@@ -17,8 +18,7 @@ items:
     expect: { page: variables.md, heading: { text: "{name}" } }
     docs_names: { pattern: '(?<![\w.])pg_tde\.[a-z_]+' }
 
-  # SQL functions from the install and upgrade scripts: each must appear in code formatting,
-  # usually in a SELECT example.
+  # SQL functions from the install and upgrade scripts: each must be in code formatting on functions.md.
   - kind: function
     source: regex
     files: ["pg_tde--*.sql"]
@@ -26,7 +26,7 @@ items:
     flags: [IGNORECASE, MULTILINE]
     skip_when:
       - { field: name, matches: '^(pg_tde_ddl_command_\w+|pg_tdeam_handler|pg_tde_extension_initialize)$', reason: internal }
-    expect: { mention: true }
+    expect: { page: functions.md, mention: true }
     docs_names: { pattern: '(?<![\w.])(pg_tde_\w+)\s*\(' }
 
   # Command-line tools built by meson.
