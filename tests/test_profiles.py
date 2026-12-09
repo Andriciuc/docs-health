@@ -71,7 +71,7 @@ class HeadingTemplateTest(unittest.TestCase):
         )
         profile = write_profile(
             "name: t\nitems:\n  - kind: function\n    source: regex\n    files: ['*.sql']\n"
-            "    pattern: 'CREATE FUNCTION (?P<name>ext_\w+)\('\n"
+            "    pattern: 'CREATE FUNCTION (?P<name>ext_\\w+)\\('\n"
             "    expect: { page: functions.md, heading: { text: '{name}' } }\n"
         )
         _, _, rows, _ = pc.run(str(profile), base / "code", base / "docs", base / "out")
