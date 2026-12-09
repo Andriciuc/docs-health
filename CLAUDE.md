@@ -4,7 +4,7 @@
 
 - One conceptual change per commit. Bug fixes, refactors, lint cleanups, tests and CI changes go in separate commits, and bug fixes in their own PR.
 - The PR description is a few sentences: the problem and why. No section headings, per-file lists or tables that restate the diff. It describes only what is merged, not steps that were later undone.
-- Say which code is LLM-generated and where the reviewer should look. End the description with: "Code written with Claude (Claude Code); lovingly curated by a human."
+- Say which code is LLM-generated and where the reviewer should look. End the description and each commit message with: "Lovingly curated by a human using AI."
 - Document compatibility changes (renames, new defaults, new required inputs) for every user, not only workflow callers.
 
 ## Code
