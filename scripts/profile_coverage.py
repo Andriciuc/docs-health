@@ -31,7 +31,9 @@ import fnmatch
 import json
 import re
 import sys
+from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -41,6 +43,9 @@ PROFILES = next((d for d in (HERE.parent / "profiles", HERE / "profiles") if d.i
 sys.path[:0] = [str(HERE), str(HERE / "checks")]
 import docs_coverage  # noqa: E402
 import safeio  # noqa: E402
+
+Profile = dict[str, Any]
+Row = dict[str, Any]
 
 FIELDS = [
     "kind",
@@ -63,7 +68,7 @@ SOURCES = ("json", "yaml", "regex")
 REGEX_FLAGS = {"MULTILINE": re.M, "DOTALL": re.S, "IGNORECASE": re.I}
 TEMPLATE = re.compile(r"\{(\w+)(?::(\w+))?\}")
 # Template filters: {field:filter}. A fixed list; anything else is a profile error.
-TEMPLATE_FILTERS = {"dash": lambda s: s.replace("_", "-")}
+TEMPLATE_FILTERS: dict[str, Callable[[str], str]] = {"dash": lambda s: s.replace("_", "-")}
 
 
 class ProfileError(ValueError):
@@ -73,7 +78,7 @@ class ProfileError(ValueError):
 # ---------- profile loading ----------
 
 
-def resolve_profile(spec):
+def resolve_profile(spec: str) -> Path:
     p = Path(spec)
     if p.suffix in (".yml", ".yaml") or "/" in spec or "\\" in spec:
         if not p.is_file():
@@ -86,13 +91,13 @@ def resolve_profile(spec):
     return built_in
 
 
-def safe_glob(g):
+def safe_glob(g: object) -> str:
     if not isinstance(g, str) or not g or g.startswith(("/", "\\")) or re.match(r"^[A-Za-z]:", g) or ".." in Path(g).parts:
         raise ProfileError(f"glob must be relative and stay inside the folder: {g!r}")
     return g
 
 
-def safe_root(root):
+def safe_root(root: object) -> str:
     """A docs root: "" or "." for the --docs folder itself, otherwise a relative path inside it."""
     if root in ("", "."):
         return ""
@@ -105,7 +110,7 @@ def safe_root(root):
 LINK_BASE = re.compile(r"^https://[A-Za-z0-9.-]+(/[A-Za-z0-9._~%/+-]*)?$")
 
 
-def safe_link_base(base):
+def safe_link_base(base: str) -> str:
     """An https URL prefix for report links, or "" for none."""
     if not base:
         return ""
@@ -114,7 +119,7 @@ def safe_link_base(base):
     return base.rstrip("/")
 
 
-def check_regex(pattern, where):
+def check_regex(pattern: object, where: str) -> None:
     if not isinstance(pattern, str):
         raise ProfileError(f"{where}: pattern must be a string")
     try:
@@ -123,7 +128,7 @@ def check_regex(pattern, where):
         raise ProfileError(f"{where}: invalid regex {pattern!r}: {e}") from e
 
 
-def load_profile(path):
+def load_profile(path: str | Path) -> Profile:
     try:
         data = yaml.safe_load(Path(path).read_text(encoding="utf-8-sig")) or {}
     except (OSError, yaml.YAMLError) as e:
@@ -190,7 +195,7 @@ def load_profile(path):
 # ---------- extraction ----------
 
 
-def text_of(v):
+def text_of(v: Any) -> str:
     if v is None or isinstance(v, (dict,)):
         return ""
     if isinstance(v, (list, tuple)):
@@ -200,11 +205,11 @@ def text_of(v):
     return str(v)
 
 
-def render(template, values):
+def render(template: Any, values: dict[str, Any]) -> str:
     if template is None:
         return ""
 
-    def sub(m):
+    def sub(m: re.Match[str]) -> str:
         text = text_of(values.get(m.group(1)))
         if m.group(2) is None:
             return text
@@ -216,7 +221,7 @@ def render(template, values):
     return " ".join(out.split())
 
 
-def walk(obj, dotted):
+def walk(obj: Any, dotted: Any) -> Any:
     for part in str(dotted).split("."):
         if not part:
             continue
@@ -224,7 +229,7 @@ def walk(obj, dotted):
     return obj
 
 
-def skip_reason(rules, values):
+def skip_reason(rules: list[dict[str, Any]] | None, values: dict[Any, Any]) -> str:
     for r in rules or []:
         v = values.get(r.get("field"))
         if "contains" in r:
@@ -240,16 +245,16 @@ def skip_reason(rules, values):
     return ""
 
 
-def records(spec, code):
+def records(spec: dict[str, Any], code: Path) -> Iterator[tuple[dict[str, Any], str]]:
     """Yield (values, source_path) for one items entry."""
-    files = []
+    files: list[Path] = []
     for g in spec["files"]:
         files += safeio.files(code, g)
     if not files:
         raise ProfileError(
             f"kind {spec['kind']}: no files match {spec['files']} under {code}; check --code and the profile's files"
         )
-    seen = set()
+    seen: set[Path] = set()
     for f in files:
         if f in seen:
             continue
@@ -292,16 +297,16 @@ def records(spec, code):
             yield vals, rel
 
 
-def extract(profile, code):
+def extract(profile: Profile, code: str | Path) -> list[Row]:
     code = Path(code)
-    items, seen = [], set()
+    items: list[Row] = []
+    seen: set[tuple[str, str]] = set()
     for spec in profile["items"]:
         expect = spec.get("expect") or {"mention": True}
         heading = expect.get("heading") or {}
         also = spec.get("also_in")
-        also_names = None
+        also_names: set[str] = set()
         if also:
-            also_names = set()
             for g in also.get("files", []):
                 for f in safeio.files(code, g):
                     t = safeio.read_text(f)
@@ -340,7 +345,7 @@ def extract(profile, code):
     return items
 
 
-def write_items(items, path):
+def write_items(items: list[Row], path: Path) -> None:
     cols = list(FIELDS)
     for r in items:
         cols += [c for c in r if c not in cols]
@@ -355,13 +360,13 @@ def write_items(items, path):
 PLACEHOLDER_NEXT = "<{[*("
 
 
-def is_placeholder(name, next_char, known):
+def is_placeholder(name: str, next_char: str, known: set[str]) -> bool:
     """`ext_set_<type>` or `ext_set_(a/b)`: the start of a known name, cut off by a placeholder."""
     cut = name.endswith(("_", ".", "-")) or (next_char != "" and next_char in PLACEHOLDER_NEXT)
     return cut and any(k.startswith(name) for k in known)
 
 
-def unknown_names(profile, items, docs, globs, exclude):
+def unknown_names(profile: Profile, items: list[Row], docs: str | Path, globs: list[str], exclude: list[str]) -> list[Row]:
     """Find names in the docs that look like an item (docs_names.pattern) but match no item from the code.
 
     Returns rows: kind, name (as first spelled in the docs), refs (every page:line, "; "-separated), count. Known names are every
@@ -379,12 +384,14 @@ def unknown_names(profile, items, docs, globs, exclude):
     ]
     if not specs:
         return []
-    known = set()
+    known: set[str] = set()
     for it in items:
         known |= {it["id"].lower(), it["name"].lower()} | {a.lower() for a in it["aliases"].split(";") if a}
     docs = Path(docs)
-    found, kind_of, spelled = {}, {}, {}
-    seen_pages = set()
+    found: dict[str, list[str]] = {}
+    kind_of: dict[str, str] = {}
+    spelled: dict[str, str] = {}
+    seen_pages: set[str] = set()
     for g in globs:
         for f in safeio.files(docs, g):
             rel = f.relative_to(docs).as_posix()
@@ -415,7 +422,7 @@ def unknown_names(profile, items, docs, globs, exclude):
     ]
 
 
-def linked_refs(refs, docs_url):
+def linked_refs(refs: str, docs_url: str) -> str:
     """'page:line; page:line' as Markdown links when docs_url is set."""
     if not docs_url:
         return refs
@@ -429,7 +436,7 @@ def linked_refs(refs, docs_url):
 INLINE_REFS = 5
 
 
-def write_unknown(rows, out, docs_url=""):
+def write_unknown(rows: list[Row], out: Path, docs_url: str = "") -> None:
     with open(out / "unknown_names.csv", "w", newline="", encoding="utf-8") as f:
         w = safeio.DictWriter(f, fieldnames=["kind", "name", "refs", "count"])
         w.writeheader()
@@ -454,13 +461,13 @@ def write_unknown(rows, out, docs_url=""):
 # ---------- checks (fixed list; profiles can only name these) ----------
 
 
-def _valkey_nav(docs, items_csv, out):
+def _valkey_nav(docs: Path, items_csv: Path, out: Path) -> None:
     import valkey_nav
 
     valkey_nav.main(docs, items_csv, out)
 
 
-CHECKS = {"valkey_nav": _valkey_nav}
+CHECKS: dict[str, Callable[[Path, Path, Path], None]] = {"valkey_nav": _valkey_nav}
 
 
 def has_pages(docs: Path, globs: list[str], exclude: list[str]) -> bool:
@@ -472,7 +479,15 @@ def has_pages(docs: Path, globs: list[str], exclude: list[str]) -> bool:
     return False
 
 
-def run(profile_spec, code, docs, out, docs_root=None, code_url="", docs_url=""):
+def run(
+    profile_spec: str,
+    code: str | Path,
+    docs: str | Path,
+    out: str | Path,
+    docs_root: str | None = None,
+    code_url: str = "",
+    docs_url: str = "",
+) -> tuple[Profile, list[Row], list[Row], list[Row]]:
     """docs_root, when given, replaces the profile's docs.root; docs globs are relative to docs/root.
     code_url and docs_url are https prefixes for links in the summary, at the top of each checkout."""
     profile = load_profile(resolve_profile(profile_spec))
@@ -494,13 +509,13 @@ def run(profile_spec, code, docs, out, docs_root=None, code_url="", docs_url="")
     page_globs = [f"{k}={v}" for k, v in (d.get("page_globs") or {}).items()]
     # also_in with counts_as_documented: an item the docs don't mention but the code-side
     # reference file does (e.g. valkey.conf) is documented_elsewhere, not a gap.
-    elsewhere = {}
+    elsewhere: dict[str, tuple[str, str]] = {}
     for spec in profile["items"]:
         also = spec.get("also_in") or {}
         if also.get("counts_as_documented"):
             elsewhere[spec["kind"]] = (also.get("column", "also_in"), ", ".join(also.get("files", [])))
 
-    def adjust(r):
+    def adjust(r: Row) -> Row:
         rule = elsewhere.get(r["kind"])
         if rule and r["status"] == "not_mentioned" and r.get(rule[0]) in ("yes", "alias"):
             r["status"], r["detail"] = "documented_elsewhere", f"in {rule[1]}"
@@ -525,7 +540,7 @@ def run(profile_spec, code, docs, out, docs_root=None, code_url="", docs_url="")
     return profile, items, rows, orphans
 
 
-def main(argv=None):
+def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("profile")
     ap.add_argument("--code")
@@ -562,7 +577,7 @@ def main(argv=None):
     )
 
 
-def count_rows(path):
+def count_rows(path: Path) -> int:
     with open(path, encoding="utf-8") as f:
         return max(sum(1 for _ in f) - 1, 0)
 
