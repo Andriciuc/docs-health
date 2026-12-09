@@ -23,6 +23,7 @@ import argparse
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import safeio
@@ -30,11 +31,12 @@ import safeio
 import yaml
 
 
-def nav_entries(repo):
+def nav_entries(repo: Path) -> tuple[list[tuple[str, str]], Counter[str]]:
     """-> list of (ref, where) and topic list counter"""
-    refs, topics = [], Counter()
+    refs: list[tuple[str, str]] = []
+    topics: Counter[str] = Counter()
 
-    def walk(secs, src):
+    def walk(secs: Any, src: str) -> None:
         for s in secs or []:
             where = f"{src}:{s.get('id') or s.get('section')}"
             for c in s.get("commands") or []:
@@ -55,29 +57,33 @@ def nav_entries(repo):
     return refs, topics
 
 
-def norm(s):
+def norm(s: str) -> str:
     return s.upper().replace("-", " ").replace("_", " ").strip()
 
 
-def main(repo, items_csv, out):
+def main(repo: str | Path, items_csv: str | Path, out: str | Path) -> None:
     repo, out = Path(repo), Path(out)
     out.mkdir(parents=True, exist_ok=True)
     cmds = [r for r in safeio.read_csv(items_csv) if r["kind"] == "command"]
     refs, topics = nav_entries(repo)
-    by_level = {"name": defaultdict(list), "container": defaultdict(list), "group": defaultdict(list)}
+    by_level: dict[str, defaultdict[str, list[str]]] = {
+        "name": defaultdict(list),
+        "container": defaultdict(list),
+        "group": defaultdict(list),
+    }
     for ref, where in refs:
         if ref.islower():
             by_level["group"][ref].append(where)
         else:
             by_level["name"][norm(ref)].append(where)
             by_level["container"][norm(ref)].append(where)
-    used = set()
-    rows = []
+    used: set[tuple[str, str]] = set()
+    rows: list[dict[str, str]] = []
     for c in cmds:
         has_page = (repo / c["expected_page"]).exists()
         name, cont = norm(c["name"]), norm(c["container"])
         own_container = cont or name  # a container command (ACL) is covered by its container ref too
-        found = None
+        found: tuple[str, str, list[str]] | None = None
         for level, key in (("name", name), ("container", own_container if cont else ""), ("group", c["group"])):
             if key and by_level[level].get(key):
                 found = (level, key, by_level[level][key])
@@ -106,10 +112,10 @@ def main(repo, items_csv, out):
                 "entries": ";".join(found[2]) if found else "",
             }
         )
-    unmatched = []
+    unmatched: list[tuple[str, str]] = []
     for ref, where in refs:
-        level = "group" if ref.islower() else None
-        hit = (("group", ref) in used) if level else (("name", norm(ref)) in used or ("container", norm(ref)) in used)
+        is_group = ref.islower()
+        hit = (("group", ref) in used) if is_group else (("name", norm(ref)) in used or ("container", norm(ref)) in used)
         if not hit:
             unmatched.append((ref, where))
     topic_files = {p.stem for p in safeio.files(repo, "topics/*.md")} - {"index"}
