@@ -23,30 +23,33 @@ import hashlib
 import json
 import re
 from pathlib import Path
+from typing import Any
+
+Issue = dict[str, Any]
 
 SUPERSEDED = "Findings changed: the issue body now holds the latest report. This is the report it replaced."
 MARKER = re.compile(r"<!-- docs-health key=([0-9a-f]{16}) findings=([0-9a-f]{16}) -->")
 
 
-def digest(text):
+def digest(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
 
 
 LINK_TARGET = re.compile(r"\]\(https?://[^)\s]*\)")
 
 
-def findings_hash(report):
+def findings_hash(report: str) -> str:
     """Hash of the report without its first line (run link and resolved refs) and without link
     targets, so a new commit or a moved line doesn't count as a change in findings."""
     body = report.split("\n", 1)[1] if "\n" in report else ""
     return digest(LINK_TARGET.sub("]", body))
 
 
-def marker(key_hash, findings):
+def marker(key_hash: str, findings: str) -> str:
     return f"<!-- docs-health key={key_hash} findings={findings} -->"
 
 
-def matching(issues, key_hash):
+def matching(issues: list[Issue], key_hash: str) -> list[tuple[Issue, str]]:
     """Issues (not PRs) whose marker has this key, newest first."""
     found = []
     for issue in issues:
@@ -58,7 +61,7 @@ def matching(issues, key_hash):
     return sorted(found, key=lambda pair: pair[0]["number"], reverse=True)
 
 
-def decide(issues, key_hash, findings):
+def decide(issues: list[Issue], key_hash: str, findings: str) -> tuple[str, Issue | None]:
     """Return (action, issue or None)."""
     found = matching(issues, key_hash)
     open_issues = [(i, f) for i, f in found if i.get("state") == "open"]
@@ -70,7 +73,7 @@ def decide(issues, key_hash, findings):
     return "create", None
 
 
-def main(argv=None):
+def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--key", required=True, help="identifies the pair across runs")
     ap.add_argument("--body", required=True, help="report Markdown for this run")
@@ -88,9 +91,11 @@ def main(argv=None):
     new_marker = marker(key_hash, findings)
     if action == "create":
         (out / "body.md").write_text(f"{report.rstrip()}\n\n{new_marker}\n", encoding="utf-8")
-    elif action == "update":
+    elif action == "update" and issue is not None:
         old = issue["body"] or ""
         m = MARKER.search(old)
+        if m is None:
+            raise SystemExit(f"issue #{issue['number']}: docs-health marker not found in the body")
         previous, notes = old[: m.start()].rstrip(), old[m.end() :].strip("\n")
         (out / "comment.md").write_text(f"{SUPERSEDED}\n\n{previous}\n", encoding="utf-8")
         body = f"{report.rstrip()}\n\n{new_marker}\n" + (f"{notes}\n" if notes else "")
