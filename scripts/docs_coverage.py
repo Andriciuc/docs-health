@@ -51,28 +51,34 @@ import fnmatch
 import re
 import sys
 from collections import Counter, defaultdict
+from collections.abc import Callable, Iterable
 from pathlib import Path
+from typing import Any
 from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mdparse
 import safeio
 
+Row = dict[str, Any]
+Page = tuple[list[str], set[str]]
 
-def read_items(paths):
-    items = []
+
+def read_items(paths: Iterable[str | Path]) -> list[Row]:
+    items: list[Row] = []
     for p in paths:
         items.extend(safeio.read_csv(p))
     return items
 
 
-def line_spans(text):
+def line_spans(text: str) -> list[tuple[int, list[str], set[str]]]:
     """(line number, headings, code spans) for each line of a page; see scan_page()."""
-    out = []
+    out: list[tuple[int, list[str], set[str]]] = []
     for n, (kind, line) in enumerate(mdparse.scan(text), 1):
         if kind in ("open", "close"):
             continue
-        heads, spans = [], set()
+        heads: list[str] = []
+        spans: set[str] = set()
         if kind == "code":
             w = " ".join(line.split()).lower()
             if w:
@@ -89,18 +95,19 @@ def line_spans(text):
     return out
 
 
-def scan_page(text):
+def scan_page(text: str) -> Page:
     """(headings, code spans) of one page: backticked text, bold text and fenced code lines, lowercased."""
-    heads, spans = [], set()
+    heads: list[str] = []
+    spans: set[str] = set()
     for _n, h, s in line_spans(text):
         heads += h
         spans |= s
     return heads, spans
 
 
-def page_index(root, globs, exclude):
+def page_index(root: Path, globs: Iterable[str], exclude: Iterable[str]) -> dict[str, Page]:
     """relative path -> (headings, code spans) for each page matching globs and not exclude"""
-    out = {}
+    out: dict[str, Page] = {}
     for g in globs:
         for f in safeio.files(root, g):
             rel = f.relative_to(root).as_posix()
@@ -113,12 +120,12 @@ def page_index(root, globs, exclude):
 CALL = re.compile(r"(?<![\w.])([a-z_][\w.]*)\s*\(")
 
 
-def calls(span):
+def calls(span: str) -> set[str]:
     """Names called as functions anywhere in a span: `select pg_tde_verify_key();` -> {"pg_tde_verify_key"}."""
     return set(CALL.findall(span))
 
 
-def mentioned(names, spans):
+def mentioned(names: Iterable[str], spans: Iterable[str]) -> bool:
     """True when a code span is the name, starts with it followed by a space (`maxmemory 2mb`),
     or calls it as a function anywhere (`select ext_fn(1);`)."""
     for n in names:
@@ -128,16 +135,16 @@ def mentioned(names, spans):
     return False
 
 
-def mention_index(pages):
+def mention_index(pages: dict[str, Page]) -> dict[str, set[str]]:
     """span word-prefix -> pages, so a lookup replaces the scan in mentioned().
 
     A span "sentinel master <name>" adds "sentinel", "sentinel master" and the whole span, plus
     any name it calls as a function: exactly the names for which mentioned() is true.
     """
-    index = defaultdict(set)
+    index: defaultdict[str, set[str]] = defaultdict(set)
     for page, (_, spans) in pages.items():
         for sp in spans:
-            prefix = None
+            prefix: str | None = None
             for word in sp.split(" "):
                 prefix = word if prefix is None else prefix + " " + word
                 index[prefix].add(page)
@@ -146,14 +153,14 @@ def mention_index(pages):
     return index
 
 
-def has_heading(path, want):
+def has_heading(path: Path, want: str) -> bool:
     """A heading that starts with `want` as a whole name: "Reply" matches "Reply (RESP3)",
     but "ext_add" doesn't match "ext_add_file"."""
     pat = re.compile(re.escape(want) + r"(?![\w.-])", re.I)
     return any(pat.match(t) for _, t in mdparse.headings(safeio.read_text(path)))
 
 
-def url(base, path, line=""):
+def url(base: str, path: str, line: int | str = "") -> str:
     """base/path[#Lline] with the path percent-encoded, or "" without a base. Markdown files get
     ?plain=1 with a line, since GitHub ignores line anchors on rendered Markdown."""
     if not base:
@@ -164,7 +171,7 @@ def url(base, path, line=""):
     return f"{base.rstrip('/')}/{quote(path, safe='/')}" + (f"{plain}#L{line}" if line else "")
 
 
-def md_link(text, target):
+def md_link(text: str, target: str) -> str:
     """[text](target) with brackets in text escaped, or `text` when there is no target."""
     if not target:
         return f"`{text}`"
@@ -175,12 +182,12 @@ MAX_REFS = 20
 DETAILS_BUDGET = 40000  # characters of summary after which mention lists are left out
 
 
-def mention_lines(path, names):
+def mention_lines(path: Path, names: Iterable[str]) -> list[int]:
     """Line numbers of a page where an item is mentioned, by the same rule as mentioned()."""
     return [n for n, _h, spans in line_spans(safeio.read_text(path)) if mentioned(names, spans)]
 
 
-def details(summary, refs, docs_url, more_in):
+def details(summary: str, refs: list[tuple[str, int]], docs_url: str, more_in: str) -> list[str]:
     """A collapsible list of page:line references, linked when docs_url is set."""
     shown = [f"- {md_link(f'{p}:{n}', url(docs_url, p, n)) if docs_url else f'{p}:{n}'}" for p, n in refs[:MAX_REFS]]
     if len(refs) > MAX_REFS:
@@ -188,7 +195,7 @@ def details(summary, refs, docs_url, more_in):
     return ["", "<details>", f"<summary>{summary}</summary>", "", *shown, "", "</details>", ""]
 
 
-def searched(pages, mention_globs, exclude_globs, docs_url):
+def searched(pages: dict[str, Page], mention_globs: list[str], exclude_globs: list[str], docs_url: str) -> list[str]:
     """The Searched section: which pages were searched for mentions, counted per top folder."""
     per = Counter(p.split("/", 1)[0] if "/" in p else "." for p in pages)
     tree = docs_url.replace("/blob/", "/tree/", 1) if docs_url else ""
@@ -204,7 +211,7 @@ def searched(pages, mention_globs, exclude_globs, docs_url):
     return md
 
 
-def gap_line(r, code_url, docs_url):
+def gap_line(r: Row, code_url: str, docs_url: str) -> str:
     """One gap in the summary: name and detail, then links to the code and to the target page."""
     detail = r["detail"]
     if docs_url and r.get("expected_page") and r["status"] == "not_on_page":
@@ -218,13 +225,25 @@ def gap_line(r, code_url, docs_url):
     return line + (" · " + " · ".join(links) if links else "")
 
 
-def run(items, docs, out, page_globs, ignore_globs, mention_globs, exclude_globs, adjust=None, code_url="", docs_url=""):
+def run(
+    items: list[Row],
+    docs: str | Path,
+    out: str | Path,
+    page_globs: list[str],
+    ignore_globs: list[str],
+    mention_globs: list[str],
+    exclude_globs: list[str],
+    adjust: Callable[[Row], Row] | None = None,
+    code_url: str = "",
+    docs_url: str = "",
+) -> tuple[list[Row], list[Row]]:
     docs, out = Path(docs), Path(out)
     out.mkdir(parents=True, exist_ok=True)
     pages = page_index(docs, mention_globs, exclude_globs) if mention_globs else {}
     index, order = mention_index(pages), {p: i for i, p in enumerate(pages)}
-    ids_by_kind = defaultdict(set)
-    rows, hit_pages = [], {}
+    ids_by_kind: defaultdict[str, set[str]] = defaultdict(set)
+    rows: list[Row] = []
+    hit_pages: dict[tuple[str, str], tuple[list[str], set[str]]] = {}
     for it in items:
         kind, iid = it["kind"], it["id"]
         ids_by_kind[kind].add(iid)
@@ -254,7 +273,7 @@ def run(items, docs, out, page_globs, ignore_globs, mention_globs, exclude_globs
         else:
             status = "mentioned" if hits else "not_mentioned"
         row = dict(it)
-        dep_pages = []
+        dep_pages: list[str] = []
         if it.get("deprecated_since") and hits:
             repl = {" ".join(x.split()).lower() for x in re.findall(r"`([^`]+)`", it.get("replaced_by") or "")}
             dep_pages = [p for p in hits if not (repl and mentioned(repl, pages[p][1]))]
@@ -264,12 +283,12 @@ def run(items, docs, out, page_globs, ignore_globs, mention_globs, exclude_globs
         rows.append(row)
         hit_pages[(kind, iid)] = (hits, names)
 
-    orphans = []
+    orphans: list[Row] = []
     for spec in page_globs:
         kind, _, g = spec.partition("=")
-        for f in safeio.files(docs, g):
-            rel = f.relative_to(docs).as_posix()
-            if f.stem in ids_by_kind[kind] or f.stem in ("index", "_index"):
+        for page in safeio.files(docs, g):
+            rel = page.relative_to(docs).as_posix()
+            if page.stem in ids_by_kind[kind] or page.stem in ("index", "_index"):
                 continue
             reason = "source_not_scanned" if any(fnmatch.fnmatch(rel, x) for x in ignore_globs) else "no_source"
             orphans.append({"kind": kind, "page": rel, "reason": reason})
@@ -340,7 +359,7 @@ def run(items, docs, out, page_globs, ignore_globs, mention_globs, exclude_globs
     return rows, orphans
 
 
-def main(argv=None):
+def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("items", nargs="+")
     ap.add_argument("--docs", required=True)
