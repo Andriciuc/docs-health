@@ -34,3 +34,11 @@ packages = ["docs_health", "docs_health.checks", "docs_health.profiles"]
 
 [tool.setuptools.package-data]
 "docs_health.profiles" = ["*.yml"]
+
+[tool.mypy]
+python_version = "3.10"
+
+[[tool.mypy.overrides]]
+# PyYAML ships no type hints; safe_load() returns Any with or without the types-PyYAML stubs.
+module = ["yaml"]
+ignore_missing_imports = true
