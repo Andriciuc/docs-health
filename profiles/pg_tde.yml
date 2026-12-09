@@ -7,6 +7,7 @@ code:
 docs:
   root: documentation/docs
   mention_globs: ["**/*.md"]
+  exclude_globs: ["release-notes/**"]
 items:
   # Settings (GUCs): each needs a "## pg_tde.x" heading on variables.md.
   - kind: setting
@@ -14,7 +15,7 @@ items:
     files: [src/pg_tde_guc.c]
     pattern: 'DefineCustom\w+Variable\(\s*"(?P<name>pg_tde\.[a-z_]+)"'
     expect: { page: variables.md, heading: { text: "{name}" } }
-    docs_names: { pattern: '(?<![\w.])pg_tde\.[a-z_]+', exclude: ['release-notes/**'] }
+    docs_names: { pattern: '(?<![\w.])pg_tde\.[a-z_]+' }
 
   # SQL functions from the install and upgrade scripts: each must appear in code formatting,
   # usually in a SELECT example.
@@ -26,7 +27,7 @@ items:
     skip_when:
       - { field: name, matches: '^(pg_tde_ddl_command_\w+|pg_tdeam_handler|pg_tde_extension_initialize)$', reason: internal }
     expect: { mention: true }
-    docs_names: { pattern: '(?<![\w.])(pg_tde_\w+)\s*\(', exclude: ['release-notes/**'] }
+    docs_names: { pattern: '(?<![\w.])(pg_tde_\w+)\s*\(' }
 
   # Command-line tools built by meson.
   - kind: tool
