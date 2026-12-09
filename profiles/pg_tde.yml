@@ -1,6 +1,6 @@
 # Built-in profile: percona/pg_tde. Docs and code are in the same repo (docs in documentation/).
-# Settings need a heading on variables.md and SQL functions a mention on functions.md;
-# CLI tools need a mention anywhere (cli-tools.md links them without code formatting);
+# Each code source is paired with one reference page: settings need a heading on variables.md,
+# SQL functions a mention on functions.md, and each CLI tool a mention on its own command-line-tools page;
 # docs_names reports pg_tde.* settings and pg_tde_*() calls in the docs that aren't in the code.
 name: pg_tde
 code:
@@ -29,9 +29,9 @@ items:
     expect: { page: functions.md, mention: true }
     docs_names: { pattern: '(?<![\w.])(pg_tde_\w+)\s*\(' }
 
-  # Command-line tools built by meson.
+  # Command-line tools built by meson: pg_tde_waldump must be on command-line-tools/pg-tde-waldump.md.
   - kind: tool
     source: regex
     files: [meson.build]
     pattern: "^executable\\('(?P<name>pg_tde_\\w+)'"
-    expect: { mention: true }
+    expect: { page: "command-line-tools/{name:dash}.md", mention: true }
