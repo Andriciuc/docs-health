@@ -165,6 +165,35 @@ class PmmProfileTest(unittest.TestCase):
         self.assertEqual(lines["PMM_AGENT_LISTEN_PORT"], ("agent/config/config.go", "5"))
 
 
+class PgTdeProfileTest(unittest.TestCase):
+    """Built-in pg_tde profile against a small fixture shaped like percona/pg_tde."""
+
+    @classmethod
+    def setUpClass(cls):
+        fix = FIX.parent / "pg_tde"
+        cls.out = Path(tempfile.mkdtemp())
+        _profile, _items, rows, _orphans = pc.run("pg_tde", fix, fix, cls.out)
+        cls.status = {(r["kind"], r["id"]): (r["status"], r["detail"]) for r in rows}
+        with open(cls.out / "unknown_names.csv", newline="", encoding="utf-8") as f:
+            cls.unknown = sorted(r["name"] for r in csv.DictReader(f))
+
+    def test_items(self):
+        self.assertEqual(
+            self.status,
+            {
+                ("setting", "pg_tde.wal_encrypt"): ("documented", ""),
+                ("function", "pg_tde_is_encrypted"): ("documented", ""),
+                ("function", "pg_tde_version"): ("not_on_page", "not on functions.md; mentioned on how-to/upgrade.md"),
+                ("function", "pg_tde_key_info"): ("not_on_page", "not on functions.md"),
+                ("function", "pg_tdeam_handler"): ("skipped", "internal"),
+                ("tool", "pg_tde_waldump"): ("mentioned", ""),
+            },
+        )
+
+    def test_unknown_names_skip_release_notes(self):
+        self.assertEqual(self.unknown, ["pg_tde_gone"])
+
+
 class EmptyMatchTest(unittest.TestCase):
     """A run whose globs find nothing fails instead of reporting every item as a gap."""
 
