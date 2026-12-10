@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "docs-health"
-version = "1.0.5"
+version = "1.1.0"
 description = "Health checks for docs-as-code sets: inventory, comparisons, docs-vs-code coverage and metadata."
 readme = "README.md"
 license = "Apache-2.0"
