@@ -5,6 +5,8 @@ The `v1` tag moves to the latest 1.x release; workflows that pin `@v1` get these
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-10
+
 ### Changed
 These can change the result of a run that passed on 1.0.5. Check them before you move to this release or keep `@v1`.
 - Coverage: a run whose mention globs match no page under `--docs`, or whose item files match nothing under `--code`, exits 1 with a message. Before, it exited 0 and reported every item as a gap. If a run starts failing, check `--docs`, `--code` and the profile's `docs.root` (#69).
@@ -103,7 +105,8 @@ First release.
 - Reusable GitHub workflows `docs-coverage` and `docs-compare`.
 - Documentation site.
 
-[Unreleased]: https://github.com/Andriciuc/docs-health/compare/v1.0.5...HEAD
+[Unreleased]: https://github.com/Andriciuc/docs-health/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/Andriciuc/docs-health/compare/v1.0.5...v1.1.0
 [1.0.5]: https://github.com/Andriciuc/docs-health/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/Andriciuc/docs-health/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/Andriciuc/docs-health/compare/v1.0.2...v1.0.3
