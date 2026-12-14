@@ -81,6 +81,27 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class TickedBoxTest(unittest.TestCase):
+    def test_ticks_survive_an_update(self):
+        old = REPORT + "\n- [x] port abc123\n- [ ] port def456\n"
+        new = CHANGED + "\n- [ ] port abc123\n- [ ] port def456\n- [ ] port 789abc\n"
+        result, out = run(new, [issue(3, "open", report=old)])
+        self.assertEqual(result["action"], "update")
+        body = (out / "body.md").read_text(encoding="utf-8")
+        self.assertIn("- [x] port abc123\n- [ ] port def456\n- [ ] port 789abc", body)
+
+    def test_ticks_follow_the_id_when_the_text_changes(self):
+        old = REPORT + "\n- [x] page a.md: under Use <!-- dh:0123456789ab -->\n"
+        new = (
+            CHANGED
+            + "\n- [ ] page a.md: under Use > Query <!-- dh:0123456789ab -->\n- [ ] page a.md: under Use <!-- dh:ffffffffffff -->\n"
+        )
+        _, out = run(new, [issue(3, "open", report=old)])
+        body = (out / "body.md").read_text(encoding="utf-8")
+        self.assertIn("- [x] page a.md: under Use > Query <!-- dh:0123456789ab -->", body)
+        self.assertIn("- [ ] page a.md: under Use <!-- dh:ffffffffffff -->", body)
+
+
 class LinkTargetTest(unittest.TestCase):
     def test_links_do_not_change_findings(self):
         a = "run 1\n- `X` · code: [a.go](https://github.com/o/r/blob/aaa/a.go#L10)\n"

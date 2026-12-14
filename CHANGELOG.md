@@ -11,6 +11,7 @@ The `v1` tag moves to the latest 1.x release; workflows that pin `@v1` get these
 
 ### Added
 - Compare: `scripts/compare_issue.py` turns a compare run into a writer's to-do list: numbered steps with checkboxes and plain-language text, commit and pull request links to the compared repo, and a "for information" part for what needs no action.
+- Report issues: when an issue is updated, a box ticked in the old report stays ticked if the new report has the same item, even when its wording changed.
 
 ## [1.1.0] - 2026-12-10
 
