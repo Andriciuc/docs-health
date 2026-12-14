@@ -1,0 +1,6 @@
+status,path_a,path_b,title,similarity,words_a,words_b,words_delta,headings_added,headings_removed,type_a,type_b,last_commit_a,last_commit_b,newer_side
+same,index.md,index.md,Home,1.0,,,,,,,,,,
+changed,use/qan/QAN-realtime-analytics.md,use/qan/QAN-realtime-analytics.md,Real-time analytics,0.249,,,548,,,,,,,b
+changed,release-notes/next.md,release-notes/next.md,Next release,0.433,,,1813,,,release-notes,release-notes,,,b
+changed,admin/security/data_encryption.md,admin/security/data_encryption.md,Data encryption,0.598,,,1625,,,,,,,b
+only_b,,use/qan/QAN-realtime-analytics-mysql.md,Real-time Query Analytics for MySQL,,,,,,,,,,,

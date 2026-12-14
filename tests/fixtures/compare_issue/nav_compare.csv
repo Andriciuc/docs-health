@@ -1,0 +1,3 @@
+config,status,path,section_a,section_b,title_a,title_b,depth_a,depth_b
+documentation/mkdocs.yml,only_b,use/qan/QAN-realtime-analytics-mysql.md,,Use > Query Analytics > Real-time analytics,,MySQL,,3
+documentation/mkdocs.yml,moved,use/qan/QAN-realtime-analytics.md,Use > Query Analytics,Use > Query Analytics > Real-time analytics,Real-time,Overview,2,3
