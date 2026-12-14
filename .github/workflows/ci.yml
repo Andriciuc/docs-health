@@ -28,7 +28,7 @@ jobs:
       - name: Type check (strict, typed modules only; extend the list as modules get annotated)
         run: >-
           mypy --strict
-          scripts/safeio.py scripts/mdparse.py scripts/report_issue.py
+          scripts/safeio.py scripts/mdparse.py scripts/report_issue.py scripts/compare_issue.py
           scripts/docs_coverage.py scripts/profile_coverage.py scripts/checks/valkey_nav.py
       - name: Known vulnerabilities in pinned dependencies
         run: pip-audit --progress-spinner off -r requirements-ci.txt -r requirements-docs.txt
