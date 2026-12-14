@@ -15,7 +15,8 @@ in GITHUB_OUTPUT format, and writes the files the workflow posts:
           and out/comment.md (the report it replaces)
 
 The report sits above the marker and is replaced on update; notes a person adds below the
-marker stay in the body.
+marker stay in the body, and a box ticked in the old report stays ticked when the new one has the same item
+(same hidden dh: id, or the same text when there is no id).
 """
 
 import argparse
@@ -43,6 +44,26 @@ def findings_hash(report: str) -> str:
     targets, so a new commit or a moved line doesn't count as a change in findings."""
     body = report.split("\n", 1)[1] if "\n" in report else ""
     return digest(LINK_TARGET.sub("]", body))
+
+
+TICKED = re.compile(r"^(\s*)- \[[xX]\] (.*)$")
+UNTICKED = re.compile(r"^(\s*)- \[ \] (.*)$")
+ITEM_ID = re.compile(r"<!-- dh:([0-9a-f]{12}) -->\s*$")
+
+
+def carry_ticks(old_report: str, new_report: str) -> str:
+    """Tick each "- [ ]" line of new_report that was ticked in old_report: matched by its hidden
+    dh: id when it has one, otherwise by its whole text."""
+    ticked = [m.group(2) for m in map(TICKED.match, old_report.splitlines()) if m]
+    ticked_ids = {i.group(1) for i in map(ITEM_ID.search, ticked) if i}
+    ticked_texts = set(ticked)
+    lines = []
+    for line in new_report.split("\n"):
+        m = UNTICKED.match(line)
+        item_id = ITEM_ID.search(m.group(2)) if m else None
+        keep = m and (item_id.group(1) in ticked_ids if item_id else m.group(2) in ticked_texts)
+        lines.append(f"{m.group(1)}- [x] {m.group(2)}" if m and keep else line)
+    return "\n".join(lines)
 
 
 def marker(key_hash: str, findings: str) -> str:
@@ -98,7 +119,7 @@ def main(argv: list[str] | None = None) -> None:
             raise SystemExit(f"issue #{issue['number']}: docs-health marker not found in the body")
         previous, notes = old[: m.start()].rstrip(), old[m.end() :].strip("\n")
         (out / "comment.md").write_text(f"{SUPERSEDED}\n\n{previous}\n", encoding="utf-8")
-        body = f"{report.rstrip()}\n\n{new_marker}\n" + (f"{notes}\n" if notes else "")
+        body = f"{carry_ticks(previous, report).rstrip()}\n\n{new_marker}\n" + (f"{notes}\n" if notes else "")
         (out / "body.md").write_text(body, encoding="utf-8")
 
     print(f"action={action}")
