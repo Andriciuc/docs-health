@@ -1,0 +1,9 @@
+side,commit,date,author,subject,note
+only_a,2d44abe82,2026-12-03,x,PMM-15987 Replace the Redis logo on the Quickstart page (#6458),also in B as 5994a40eb
+only_a,35b506460,2026-11-30,x,PMM-15802 Point docs at pmm-ha chart 1.9.1 (#6432),
+only_a,d939c2331,2026-11-26,x,Show placeholders such as <version> on the page @someone (#6362),
+only_b,b4c20095a,2026-12-09,x,PMM-15899 Read the VictoriaMetrics password from a file (#6516),
+only_b,102873bcf,2026-12-04,x,"Revert ""PMM-15899 Read the VictoriaMetrics password from a file (#6350)"" (#6479)",reverts 13c1e9306
+only_b,13c1e9306,2026-12-04,x,PMM-15899 Read the VictoriaMetrics password from a file (#6350),reverted in B by 102873bcf
+only_b,5994a40eb,2026-12-03,x,PMM-15987 Replace the Redis logo on the Quickstart page (#6458),also in A as 2d44abe82
+only_b,bb4d68ec2,2026-12-01,x,PMM-15283 Extend Real-Time Analytics to MySQL (#5509),

@@ -8,6 +8,9 @@ The `v1` tag moves to the latest 1.x release; workflows that pin `@v1` get these
 ### Changed
 - Compare: a commit whose change is on both sides (same pull request number or same diff, as after a cherry-pick) or that was reverted is no longer listed as a candidate to port. `commits_compare.csv` has a new `note` column that says which commit matches it. Anything that reads this file by column position must read by header.
 
+### Added
+- Compare: `scripts/compare_issue.py` turns a compare run into a writer's to-do list: numbered steps with checkboxes and plain-language text, commit and pull request links to the compared repo, and a "for information" part for what needs no action.
+
 ## [1.1.0] - 2026-12-10
 
 ### Changed

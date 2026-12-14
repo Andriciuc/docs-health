@@ -1,0 +1,6 @@
+metric,a,b,delta
+pages,405,406,1
+duplicate_paragraph_groups,43,47,4
+median_age_days,232,195,-37
+nav:documentation/mkdocs.yml:pages,380,381,1
+orphans,1,1,0

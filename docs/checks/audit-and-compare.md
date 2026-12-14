@@ -40,6 +40,8 @@ python scripts/compare.py valkey-io/valkey-doc@main /path/to/local/valkey-doc --
 
 A is the reference and B is the side being checked. Each source can be `owner/repo@ref`, a GitHub URL, a local path (working tree as-is), or `/local/path@ref`. Local repos are never modified. The output includes `pages_compare.csv`, `nav_compare.csv`, `issues_compare.csv`, `variables_compare.csv`, `commits_compare.csv`, `metrics_compare.csv` and `compare.md`.
 
+To turn a run into a to-do list for a writer, run `python scripts/compare_issue.py cmp/ --label-a A --label-b B`. It writes `cmp/issue.md`: numbered steps with checkboxes (changes B doesn't have, new problems in B, removed, new and moved pages, B's changes, checked against the release notes when B has release notes), then what needs no action. The `docs-compare` workflow uses it for the report issue.
+
 Refs that start with `-` or contain `..` are refused, and so are repo names outside `owner/repo`. To run comparisons on a schedule, use the `docs-compare` workflow.
 
 ## Join analytics
