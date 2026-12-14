@@ -22,7 +22,8 @@ Writes to --out (default ./docs-compare):
   nav_compare.csv        per shared mkdocs config: entries only_a|only_b|moved|relabeled
   issues_compare.csv     broken links, undefined variables, orphans, missing nav files: fixed|introduced|both
   variables_compare.csv  variables.yml keys/values that differ
-  commits_compare.csv    docs commits only in A / only in B (when both sides share git history)
+  commits_compare.csv    docs commits only in A / only in B (when both sides share git history), with a note
+                         when the same change is on both sides (same PR number or same diff) or a commit was reverted
   metrics_compare.csv    summary metrics side by side with delta
   compare.md             digest of all of the above
 """
@@ -39,6 +40,42 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import mdparse  # noqa: E402
 import safeio  # noqa: E402
+
+PR_NUMBERS = re.compile(r"((?:\s*\(#\d+\))+)\s*$")
+REVERT = re.compile(r'^Revert "(.+)"')
+
+
+def pr_numbers(subject: str) -> set[str]:
+    """Pull request numbers at the end of a commit subject: "Fix x (#12) (#15)" -> {"12", "15"}."""
+    m = PR_NUMBERS.search(subject)
+    return set(re.findall(r"#(\d+)", m.group(1))) if m else set()
+
+
+def link_commits(rows: list[dict[str, str]], patch_ids: dict[str, str] | None = None) -> None:
+    """Fill each row's "note": a revert pair, then the same change on the other side, found by
+    pull request number or, failing that, by git patch-id (same diff under another commit)."""
+    patch_ids = patch_ids or {}
+    side_name = {"only_a": "A", "only_b": "B"}
+    by_subject = {r["subject"]: r for r in rows}
+    for r in rows:
+        r.setdefault("note", "")
+    for r in rows:
+        m = REVERT.match(r["subject"])
+        original = by_subject.get(m.group(1)) if m else None
+        if original is not None and original is not r:
+            r["note"] = f"reverts {original['commit']}"
+            original["note"] = f"reverted in {side_name[r['side']]} by {r['commit']}"
+    for r in rows:
+        if r["note"]:
+            continue
+        prs, pid = pr_numbers(r["subject"]), patch_ids.get(r["commit"])
+        others = [o for o in rows if o["side"] != r["side"]]
+        twin = next((o for o in others if prs & pr_numbers(o["subject"])), None)
+        if twin is None and pid:
+            twin = next((o for o in others if patch_ids.get(o["commit"]) == pid), None)
+        if twin is not None:
+            r["note"] = f"also in {side_name[twin['side']]} as {twin['commit']}"
+
 
 GH = re.compile(r"^(?:https?://github\.com/)?([\w.-]+)/([\w.-]+?)(?:\.git)?(?:/tree/(.+?))?/?$")
 
@@ -439,7 +476,7 @@ def main(argv=None):
         return r.stdout.strip() if r.returncode == 0 else None
 
     sha_a, sha_b = git(ra, "rev-parse", "HEAD"), git(rb, "rev-parse", "HEAD")
-    commit_rows, ahead_behind = [], None
+    commit_rows, ahead_behind, scratch = [], None, None
     if sha_a and sha_b and sha_a != sha_b:
         # Work in a repo that has both commits. Only our own clones under --work are ever fetched into;
         # a user's local repo is read, never written.
@@ -463,8 +500,17 @@ def main(argv=None):
                     h, d, au, subj = (ln.split("\t") + ["", "", ""])[:4]
                     commit_rows.append({"side": side, "commit": h, "date": d, "author": au, "subject": subj})
             ahead_behind = (sum(r["side"] == "only_a" for r in commit_rows), sum(r["side"] == "only_b" for r in commit_rows))
+    patch_ids: dict[str, str] = {}
+    if commit_rows and scratch:
+        for r in commit_rows:
+            diff = git(scratch, "show", "--format=", r["commit"])
+            if diff:
+                pid = sh(["git", "patch-id", "--stable"], input=diff + "\n", cwd=scratch)
+                if pid.returncode == 0 and pid.stdout.split():
+                    patch_ids[r["commit"]] = pid.stdout.split()[0]
+    link_commits(commit_rows, patch_ids)
     with open(out / "commits_compare.csv", "w", newline="", encoding="utf-8") as f:
-        w = safeio.DictWriter(f, fieldnames=["side", "commit", "date", "author", "subject"])
+        w = safeio.DictWriter(f, fieldnames=["side", "commit", "date", "author", "subject", "note"])
         w.writeheader()
         w.writerows(commit_rows)
 
@@ -513,10 +559,19 @@ def main(argv=None):
     lst("Nav differences", [f"[{r['config']}] {r['status']}: `{r['path']}` {r['section_a']}→{r['section_b']}" for r in nav_rows])
     lst(
         "Docs commits only in A (candidates to port to B)",
-        [f"{r['commit']} {r['date']} {r['subject']}" for r in commit_rows if r["side"] == "only_a"],
+        [f"{r['commit']} {r['date']} {r['subject']}" for r in commit_rows if r["side"] == "only_a" and not r["note"]],
         20,
     )
-    lst("Docs commits only in B", [f"{r['commit']} {r['date']} {r['subject']}" for r in commit_rows if r["side"] == "only_b"], 20)
+    lst(
+        "Docs commits only in B",
+        [f"{r['commit']} {r['date']} {r['subject']}" for r in commit_rows if r["side"] == "only_b" and not r["note"]],
+        20,
+    )
+    lst(
+        "Docs commits on both sides under another commit, or reverted",
+        [f"{r['commit']} {r['subject']}: {r['note']}" for r in commit_rows if r["note"]],
+        20,
+    )
     lst("Variables", [f"{r['key']}: `{r['a']}` → `{r['b']}`" for r in var_rows])
     (out / "compare.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     print("\n".join(md[:9]))
