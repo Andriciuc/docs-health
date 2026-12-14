@@ -180,16 +180,13 @@ jobs:
         env:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
+          if [ ! -f skill/scripts/compare_issue.py ]; then
+            echo "::error::skill_ref has no compare_issue.py (older than this workflow). Set skill_ref to the same version as the @ref you call."
+            exit 1
+          fi
           python -I skill/scripts/html_report.py cmp --title "Docs compare: $LABEL"
-          {
-            echo "A (reference): \`${LABEL_A}\` · B (checked): \`${LABEL_B}\` · [Run, report.html and CSV data](${RUN_URL})"
-            echo
-            echo "Status: **needs triage**. Findings are candidates; confirm each against the source before acting."
-            echo
-            sed '1d' cmp/compare.md
-          } > cmp/issue_body.md
-          head -c 60000 cmp/issue_body.md > cmp/issue_body.trimmed.md
-          mv cmp/issue_body.trimmed.md cmp/issue_body.md
+          python -I skill/scripts/compare_issue.py cmp --label-a "$LABEL_A" --label-b "$LABEL_B" \
+            --run-url "$RUN_URL" --out cmp/issue_body.md
           cat cmp/issue_body.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload data
