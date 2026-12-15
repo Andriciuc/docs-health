@@ -26,6 +26,8 @@ An item can need its own page, a heading (on its own page, or a heading per item
 | `coverage_summary.md` | Counts and gap lists, plus the unknown names |
 | `nav_coverage.csv` / `nav_summary.md` | Valkey profile only: menu coverage, unused menu entries, groups missing from `groups.json` |
 
+For a writer's to-do list, run `python scripts/coverage_issue.py OUT --profile PROFILE --docs DOCS --label-docs LABEL --label-code LABEL` with the profile, docs folder and link options of the coverage run. It writes `OUT/issue.md`: numbered steps with checkboxes, items grouped by the page they belong on, with links to the code and to where the docs already mention them, then what needs no action. The `docs-coverage` workflow uses it for the report issue.
+
 Match the code branch to the release the docs target: development branches carry items that aren't released yet.
 
 ## Names in the docs that aren't in the code
