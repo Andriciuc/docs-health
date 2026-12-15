@@ -68,20 +68,24 @@ def item(key: str, text: str) -> str:
 
 
 def explain(meaning: str, why: str, todo: str, skip: str) -> str:
-    """The text under a step heading: what the finding means, why it matters, what to do and when to skip it."""
-    parts = [f"**What it means:** {meaning}", f"**Why it matters:** {why}", f"**What to do:** {todo}"]
+    """The text under a step heading: what to do and when to skip it, then what the finding means and why
+    it matters in a collapsed block."""
+    parts = [f"**What to do:** {todo}"]
     if skip:
         parts.append(f"**When to skip:** {skip}")
+    parts += [
+        "<details><summary>What this means and why it matters</summary>",
+        f"**What it means:** {meaning}",
+        f"**Why it matters:** {why}",
+        "</details>",
+    ]
     return "\n\n".join(parts)
 
 
 HOW_TO = [
-    "**How to work through it**",
-    "",
-    "- Go step by step. Each step says what the finding means, why it matters and what to do.",
-    "- Every item is a candidate, not a verdict. Check it against the source before you change anything. If you "
-    "can't tell what something does, ask the developer who owns that code.",
-    "- Tick a box when the item is fixed or doesn't need fixing. Ticks stay when this issue is updated.",
+    "Every item is a candidate: check it against the source before you change anything, and ask the developer "
+    "who owns the code if you can't tell what something does. Tick a box when the item is done or doesn't need "
+    "fixing; ticks stay when this issue is updated.",
     "",
 ]
 
@@ -285,10 +289,9 @@ def build(cmp: Path, label_a: str, label_b: str, run_url: str) -> str:
     out = [
         f"A: {code(label_a)} · B: {code(label_b)}" + (f" · [Full report and data]({run_url})" if run_url else ""),
         "",
-        f"docs-health compared two versions of the docs: **A** ({code(label_a)}) is the reference and **B** "
-        f"({code(label_b)}) is the version being checked. This issue lists only what differs between them, so you "
-        "can check that nothing was lost on the way from A to B and that B's changes are ready to publish. "
-        "Problems that A and B share are in the regular docs-health report, not here.",
+        f"docs-health compared two versions of the docs: **A** ({code(label_a)}, the reference) and **B** "
+        f"({code(label_b)}, the version being checked). This issue lists only what differs, so you can check that "
+        "nothing was lost and that B's changes are ready to publish.",
         "",
         *HOW_TO,
     ]

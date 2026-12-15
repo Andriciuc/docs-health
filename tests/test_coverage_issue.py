@@ -58,8 +58,11 @@ class PmmTest(unittest.TestCase):
 
     def test_grouped_by_reference_page(self):
         step = self.text.split("## 1.", 1)[1].split("## 2.", 1)[0]
-        for part in ("**What it means:**", "**Why it matters:**", "**What to do:**", "**When to skip:**"):
-            self.assertIn(part, step)
+        visible, folded = step.split("<details><summary>What this means and why it matters</summary>", 1)
+        for part in ("**What to do:**", "**When to skip:**"):
+            self.assertIn(part, visible)
+        for part in ("**What it means:**", "**Why it matters:**"):
+            self.assertIn(part, folded.split("</details>", 1)[0])
         self.assertIn(
             f"[{ENV_PAGE}](https://github.com/percona/pmm/blob/main/documentation/docs/{ENV_PAGE}) doesn't mention these 3 items:",
             step,
@@ -83,8 +86,9 @@ class PmmTest(unittest.TestCase):
 
     def test_intro_for_a_new_writer(self):
         intro = self.text.split("## 1.", 1)[0]
-        self.assertIn("This run checks these kinds of item: `agent-env`, `server-env`. The profile (`pmm`)", intro)
-        self.assertIn("**How to work through it**", intro)
+        self.assertIn("cover the items in the code in `code@v1`: `agent-env`, `server-env`. The profile (`pmm`)", intro)
+        self.assertIn("Every item is a candidate", intro)
+        self.assertLess(len(intro.split()), 110)
 
     def test_profile_link(self):
         text = coverage_issue.build(

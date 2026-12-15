@@ -331,10 +331,8 @@ def build(
     out = [
         f"Docs: {code(label_docs)} · Code: {code(label_code)}" + (f" · [Full report and data]({run_url})" if run_url else ""),
         "",
-        f"docs-health compared the code in {code(label_code)} with the docs in {code(label_docs)}. It lists the items "
-        "in the code that users need to know about, such as settings, environment variables, commands or functions, "
-        f"and checks that the docs cover each one. This run checks these kinds of item: {kinds}. The {profile_ref} "
-        "says what each kind is and which page should document it.",
+        f"docs-health checked that the docs in {code(label_docs)} cover the items in the code in {code(label_code)}: "
+        f"{kinds}. The {profile_ref} says what each kind of item is and which page should document it.",
         "",
         *HOW_TO,
     ]

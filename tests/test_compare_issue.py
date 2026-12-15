@@ -44,10 +44,13 @@ class CompareIssueTest(unittest.TestCase):
         )
 
     def test_each_step_explains_itself(self):
-        self.assertIn("**How to work through it**", self.text.split("## 1.", 1)[0])
+        self.assertIn("Every item is a candidate", self.text.split("## 1.", 1)[0])
         step = section(self.text, "## 1. ")
-        for part in ("**What it means:**", "**Why it matters:**", "**What to do:**", "**When to skip:**"):
-            self.assertIn(part, step)
+        visible, folded = step.split("<details><summary>What this means and why it matters</summary>", 1)
+        for part in ("**What to do:**", "**When to skip:**"):
+            self.assertIn(part, visible)
+        for part in ("**What it means:**", "**Why it matters:**"):
+            self.assertIn(part, folded.split("</details>", 1)[0])
 
     def test_cherry_picks_and_reverts_are_not_steps(self):
         steps = self.text.split("## For information", 1)[0]
