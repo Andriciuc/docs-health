@@ -29,7 +29,7 @@ jobs:
         run: >-
           mypy --strict
           scripts/safeio.py scripts/mdparse.py scripts/report_issue.py scripts/compare_issue.py
-          scripts/docs_coverage.py scripts/profile_coverage.py scripts/checks/valkey_nav.py
+          scripts/docs_coverage.py scripts/profile_coverage.py scripts/checks/valkey_nav.py scripts/coverage_issue.py
       - name: Known vulnerabilities in pinned dependencies
         run: pip-audit --progress-spinner off -r requirements-ci.txt -r requirements-docs.txt
       - name: Tests with coverage (fails below 80%)
