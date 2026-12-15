@@ -7,7 +7,7 @@ grouped by the page each fix goes on, then a "for information" part with what ne
 usage:
   python coverage_issue.py DIR --profile PROFILE --docs DOCS [--docs-root ROOT]
       --label-docs percona/pmm@main --label-code percona/pmm@v3.11.0
-      [--docs-url URL] [--code-url URL] [--run-url URL] [--out DIR/issue.md]
+      [--docs-url URL] [--code-url URL] [--run-url URL] [--profile-url URL] [--out DIR/issue.md]
 
 DIR is profile_coverage.py's --out folder. PROFILE, DOCS, --docs-root, --docs-url and --code-url
 take the values given to profile_coverage.py, so links and mention line numbers match its run.
@@ -26,7 +26,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import docs_coverage
 import profile_coverage
-from compare_issue import MAX_CHARS, MAX_ITEMS, Row, code, item, plain, read_csv
+from compare_issue import HOW_TO, MAX_CHARS, MAX_ITEMS, Row, code, explain, item, plain, read_csv
 
 MENTION_PAGES = 3
 
@@ -60,7 +60,7 @@ class Report:
         if not (self.code_url and r.get("source_path")):
             return ""
         target = docs_coverage.url(self.code_url, r["source_path"], r.get("source_line", ""))
-        return f" · {docs_coverage.md_link('in the code', target)}"
+        return f" · {docs_coverage.md_link('found in the code', target)}"
 
     def mentioned_on(self, r: Row) -> str:
         """Where else the docs already mention the item: page links with line numbers."""
@@ -78,12 +78,7 @@ class Report:
             )
             shown.append(self.page_link(page, lines[0] if lines else "") + where)
         more = int(r.get("mentions") or len(pages)) - len(shown)
-        return (
-            " · already used on "
-            + ", ".join(shown)
-            + (f" and {plural(more, 'more page')}" if more > 0 else "")
-            + ": start from that text"
-        )
+        return " · appears on " + ", ".join(shown) + (f" and {plural(more, 'more page')}" if more > 0 else "")
 
     def by_page(self, status: str, line: str, heading: str) -> list[str]:
         """Items with one status, under a heading per expected page."""
@@ -105,19 +100,29 @@ class Report:
 
     def steps(self) -> list[tuple[str, str, list[str]]]:
         count = Counter(r["status"] for r in self.rows)
+        internal = (
+            "Users should never set or use the item: it's internal or for development only. Tick the box and ask "
+            "whoever maintains docs-health for this repo to exclude it from the check."
+        )
+        find_out = (
+            "Find out what it does: read the pages it **appears on**. If none of them explains it, open **found in "
+            "the code** or ask the developer who owns that code."
+        )
         steps: list[tuple[str, str, list[str]]] = []
         if count["not_on_page"]:
             steps.append(
                 (
                     f"Add missing items to their reference pages ({count['not_on_page']})",
-                    "A reference page lists every item of one kind, such as every environment variable. The items "
-                    "below are in the code but not on their reference page. For each one:\n\n"
-                    "1. Open **in the code** to see what it does and its default.\n"
-                    "2. If it's **already used on** another page, start from that text.\n"
-                    "3. Add it to the reference page the way that page lists similar items: a table row, a list "
-                    "entry or a section.\n\n"
-                    "If users should never set an item, don't document it: tick the box and ask for it to be "
-                    "skipped in the docs-health profile.",
+                    explain(
+                        "A reference page is meant to list every item of one kind, such as every environment "
+                        "variable or every setting. These items are in the code, but their reference page doesn't "
+                        "mention them.",
+                        "Users look items up on the reference page. If an item isn't there, they don't know it "
+                        "exists or how to use it.",
+                        f"For each item:\n\n1. {find_out}\n2. Add it to the reference page the way the page lists "
+                        "similar items: a table row, a list entry or a section.",
+                        internal,
+                    ),
                     self.by_page("not_on_page", "{name}", "{page} doesn't mention these {items}:"),
                 )
             )
@@ -125,8 +130,13 @@ class Report:
             steps.append(
                 (
                     f"Create missing pages ({count['undocumented']})",
-                    "Each item should have a page of its own and the page doesn't exist. Create it, or, if the "
-                    "item is covered somewhere else, ask for the profile to point there.",
+                    explain(
+                        "Each of these items should have a page of its own, and the page doesn't exist.",
+                        "Links and search lead users to that page. Without it, they find nothing.",
+                        f"{find_out} Then create the page at the path shown. Copy the layout of a similar page.",
+                        "The item is documented on another page on purpose. Tick the box and ask whoever maintains "
+                        "docs-health for this repo to point the check at that page.",
+                    ),
                     self.by_page("undocumented", "Create this page for {name}", "{page} doesn't exist yet:"),
                 )
             )
@@ -134,8 +144,13 @@ class Report:
             steps.append(
                 (
                     f"Add missing headings ({count['missing_heading']})",
-                    "The page exists but has no heading for the item, so readers can't link to it or find it in "
-                    "the table of contents.",
+                    explain(
+                        "The page exists, but it has no heading for the item.",
+                        "Readers can't link to the item or find it in the page's table of contents.",
+                        "Add a heading that starts with the name shown, where the page covers the item.",
+                        "The page covers the item under another heading on purpose. Ask whoever maintains "
+                        "docs-health for this repo to accept it.",
+                    ),
                     self.by_page("missing_heading", "Add a heading {heading} for {name}", "{page} needs a heading for {items}:"),
                 )
             )
@@ -143,8 +158,13 @@ class Report:
             steps.append(
                 (
                     f"Document items no page mentions ({count['not_mentioned']})",
-                    "No page mentions these items in code formatting. Add each one where users would look for it, "
-                    "or, if it's internal, tick the box and ask for it to be skipped in the profile.",
+                    explain(
+                        "No page shows these items in code formatting.",
+                        "Users can't find them in the docs at all.",
+                        "Open **found in the code** or ask a developer what each item does. Then add it where users "
+                        "would look for it, with its name in code formatting so the check finds it.",
+                        internal,
+                    ),
                     [
                         item(f"not_mentioned {r['kind']} {r['id']}", f"{code(r['name'])} ({code(r['kind'])}){self.code_link(r)}")
                         for r in self.rows
@@ -157,8 +177,13 @@ class Report:
             steps.append(
                 (
                     f"Replace deprecated names ({len(deprecated)})",
-                    "The code has deprecated these items, and these pages still use them without naming the "
-                    "replacement. Switch to the new name, or mention both while the old one still works.",
+                    explain(
+                        "The code marks these items as deprecated, and these pages still use them without naming "
+                        "the replacement.",
+                        "Users copy the old name, and it stops working in a later release.",
+                        "On each page, switch to the replacement, or name both while the old one still works.",
+                        "The page is about an older release that still uses the old name.",
+                    ),
                     [
                         item(
                             f"deprecated {r['kind']} {r['id']}",
@@ -174,9 +199,16 @@ class Report:
             steps.append(
                 (
                     f"Check names the docs use that the code doesn't have ({len(self.unknown)})",
-                    "Each looks like an item but matches nothing in the code: a typo, an old name, or a name from "
-                    "another product. Fix or remove it. If it's correct, ask for it to be added to the profile's "
-                    "ignore list.",
+                    explain(
+                        "These look like item names, but the code has nothing by that name.",
+                        "It may be a typo, or an item that was renamed or removed. Users who copy it get an error "
+                        "or nothing happens.",
+                        "Compare each name with the code. Fix the typo, update the renamed item, or remove the one "
+                        "that no longer exists.",
+                        "The name is right but comes from somewhere else, such as another product or a placeholder "
+                        "in an example. Tick the box and ask whoever maintains docs-health for this repo to add it "
+                        "to the ignore list.",
+                    ),
                     [
                         item(f"unknown {r['kind']} {r['name']}", f"{code(r['name'])} on {self.refs(r['refs'])}")
                         for r in self.unknown
@@ -188,8 +220,13 @@ class Report:
             steps.append(
                 (
                     f"Check pages with no matching item in the code ({len(no_source)})",
-                    "Each page is where an item's page would be, but no item in the code has its name. The item "
-                    "may have been removed or renamed: delete or rename the page, and add a redirect.",
+                    explain(
+                        "Each page is where an item's page would be, but the code has no item with that name.",
+                        "The item was probably removed or renamed, so the page describes something users can't use.",
+                        "Check the code or ask a developer. Delete or rename the page, and add a redirect from the old address.",
+                        "The page documents something the check doesn't read from the code. Ask whoever maintains "
+                        "docs-health for this repo to ignore it.",
+                    ),
                     [
                         item(f"orphan {o['kind']} {o['page']}", f"{self.page_link(o['page'])} ({code(o['kind'])})")
                         for o in no_source
@@ -276,6 +313,7 @@ def build(
     docs_url: str = "",
     code_url: str = "",
     run_url: str = "",
+    profile_url: str = "",
 ) -> str:
     try:
         profile = profile_coverage.load_profile(profile_coverage.resolve_profile(profile_spec))
@@ -288,18 +326,22 @@ def build(
     rep = Report(cov, docs_dir, docs_url, profile_coverage.safe_link_base(code_url))
     steps = rep.steps()
     kinds = ", ".join(code(k) for k in sorted({r["kind"] for r in rep.rows})) or "none"
+    profile_ref = f"[profile]({profile_url})" if profile_url else f"profile ({code(profile_spec)})"
 
     out = [
         f"Docs: {code(label_docs)} · Code: {code(label_code)}" + (f" · [Full report and data]({run_url})" if run_url else ""),
         "",
-        f"This issue checks that the docs in {code(label_docs)} cover what the code in {code(label_code)} has. "
-        f"Items checked: {kinds}. Each item below is a candidate: check it against the code before you change the docs.",
+        f"docs-health compared the code in {code(label_code)} with the docs in {code(label_docs)}. It lists the items "
+        "in the code that users need to know about, such as settings, environment variables, commands or functions, "
+        f"and checks that the docs cover each one. This run checks these kinds of item: {kinds}. The {profile_ref} "
+        "says what each kind is and which page should document it.",
         "",
+        *HOW_TO,
     ]
     todo = sum(1 for _, _, lines in steps for ln in lines if ln.startswith("- [ ]"))
     if steps:
         out += [
-            f"**{plural(todo, 'item')} to check in {plural(len(steps), 'step')}.** Tick a box when the item is done or needs no action.",
+            f"**{plural(todo, 'item')} to check in {plural(len(steps), 'step')}.**",
             "",
         ]
     else:
@@ -315,8 +357,8 @@ def build(
         out += ["## For information (no action needed)", "", *info]
     out += [
         "---",
-        "When the findings change, this issue is updated and the replaced report is added as a comment. Ticked "
-        "boxes stay ticked. Notes you add at the end of this description, after the hidden marker, are kept.",
+        "When the findings change, this issue is updated and the replaced report is added as a comment. Notes you "
+        "add at the end of this description, after the hidden marker, are kept.",
     ]
     text = "\n".join(out) + "\n"
     if len(text) > MAX_CHARS:
@@ -335,9 +377,16 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--docs-url", default="")
     ap.add_argument("--code-url", default="")
     ap.add_argument("--run-url", default="")
+    ap.add_argument("--profile-url", default="", help="link to the profile file, shown in the issue")
     ap.add_argument("--out", type=Path, help="default: COV/issue.md")
     a = ap.parse_args(argv)
-    text = build(a.cov, a.profile, a.docs, a.docs_root, a.label_docs, a.label_code, a.docs_url, a.code_url, a.run_url)
+    try:
+        profile_url = profile_coverage.safe_link_base(a.profile_url)
+    except profile_coverage.ProfileError as e:
+        sys.exit(f"--profile-url: {e}")
+    text = build(
+        a.cov, a.profile, a.docs, a.docs_root, a.label_docs, a.label_code, a.docs_url, a.code_url, a.run_url, profile_url
+    )
     (a.out or a.cov / "issue.md").write_text(text, encoding="utf-8")
 
 

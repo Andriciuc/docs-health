@@ -13,6 +13,7 @@ The `v1` tag moves to the latest 1.x release; workflows that pin `@v1` get these
 ### Added
 - Compare: `scripts/compare_issue.py` turns a compare run into a writer's to-do list: numbered steps with checkboxes and plain-language text, commit and pull request links to the compared repo, and a "for information" part for what needs no action.
 - Coverage: `scripts/coverage_issue.py` turns a coverage run into a writer's to-do list: numbered steps with checkboxes, items grouped by the page they belong on, links to the code and to where the docs already mention each item, and a "for information" part for counts, skipped items and the pages searched.
+- Report issues: the compare and coverage issues open with what the issue is and how to work through it, and each step says what the finding means, why it matters, what to do and when to skip it. The coverage issue links to the profile (`--profile-url`) so a writer new to the project can see what each kind of item is.
 - Report issues: when an issue is updated, a box ticked in the old report stays ticked if the new report has the same item, even when its wording changed.
 
 ## [1.1.0] - 2026-12-10

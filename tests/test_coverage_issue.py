@@ -58,7 +58,8 @@ class PmmTest(unittest.TestCase):
 
     def test_grouped_by_reference_page(self):
         step = self.text.split("## 1.", 1)[1].split("## 2.", 1)[0]
-        self.assertIn("1. Open **in the code**", step)
+        for part in ("**What it means:**", "**Why it matters:**", "**What to do:**", "**When to skip:**"):
+            self.assertIn(part, step)
         self.assertIn(
             f"[{ENV_PAGE}](https://github.com/percona/pmm/blob/main/documentation/docs/{ENV_PAGE}) doesn't mention these 3 items:",
             step,
@@ -69,16 +70,27 @@ class PmmTest(unittest.TestCase):
     def test_existing_mentions_link_to_the_line(self):
         line = next(ln for ln in self.text.splitlines() if "`PMM_CLICKHOUSE_ADDR`" in ln)
         self.assertIn(
-            "already used on [install.md](https://github.com/percona/pmm/blob/main/documentation/docs/install.md?plain=1#L3) (line 3): start from that text",
+            "appears on [install.md](https://github.com/percona/pmm/blob/main/documentation/docs/install.md?plain=1#L3) (line 3)",
             line,
         )
-        self.assertIn("[in the code](https://github.com/percona/pmm/blob/abc/managed/utils/envvars/parser.go#L8)", line)
+        self.assertIn("[found in the code](https://github.com/percona/pmm/blob/abc/managed/utils/envvars/parser.go#L8)", line)
 
     def test_every_box_has_a_unique_id(self):
         boxes = [ln for ln in self.text.splitlines() if ln.startswith("- [ ]")]
         self.assertEqual(len(boxes), 5)
         ids = [re.search(r"<!-- dh:([0-9a-f]{12}) -->$", ln).group(1) for ln in boxes]
         self.assertEqual(len(set(ids)), len(ids))
+
+    def test_intro_for_a_new_writer(self):
+        intro = self.text.split("## 1.", 1)[0]
+        self.assertIn("This run checks these kinds of item: `agent-env`, `server-env`. The profile (`pmm`)", intro)
+        self.assertIn("**How to work through it**", intro)
+
+    def test_profile_link(self):
+        text = coverage_issue.build(
+            self.cov, "pmm", FIX / "pmm", None, "d", "c", profile_url="https://github.com/o/r/blob/x/profiles/pmm.yml", **PMM
+        )
+        self.assertIn("The [profile](https://github.com/o/r/blob/x/profiles/pmm.yml) says", text)
 
     def test_counts_table(self):
         self.assertIn("| `server-env` | 6 | 1 | 3 | 2 |", self.text)
