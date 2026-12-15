@@ -105,6 +105,12 @@ def scan_page(text: str) -> Page:
     return heads, spans
 
 
+def item_names(it: Row) -> set[str]:
+    """The lowercase names an item is matched by: its id, its name and its aliases."""
+    names = {it["id"].lower(), " ".join((it.get("name") or "").split()).lower()} - {""}
+    return names | {a.lower() for a in (it.get("aliases") or "").split(";") if a}
+
+
 def page_index(root: Path, globs: Iterable[str], exclude: Iterable[str]) -> dict[str, Page]:
     """relative path -> (headings, code spans) for each page matching globs and not exclude"""
     out: dict[str, Page] = {}
@@ -247,8 +253,7 @@ def run(
     for it in items:
         kind, iid = it["kind"], it["id"]
         ids_by_kind[kind].add(iid)
-        names = {iid.lower(), " ".join((it.get("name") or "").split()).lower()} - {""}
-        names |= {a.lower() for a in (it.get("aliases") or "").split(";") if a}
+        names = item_names(it)
         own = it.get("expected_page", "")
         hits = sorted({p for n in names for p in index.get(n, ())} - {own}, key=order.__getitem__)
         exp, req = it.get("expected_page", ""), it.get("require_heading", "")

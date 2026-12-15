@@ -479,6 +479,16 @@ def has_pages(docs: Path, globs: list[str], exclude: list[str]) -> bool:
     return False
 
 
+def docs_location(profile: Profile, docs: str | Path, docs_root: str | None, docs_url: str) -> tuple[Path, str]:
+    """The docs folder and docs link base after the docs root (docs_root, or the profile's docs.root)."""
+    d = profile.get("docs") or {}
+    root = safe_root(d.get("root", "") if docs_root is None else docs_root)
+    docs_url = safe_link_base(docs_url)
+    if docs_url and root:
+        docs_url = f"{docs_url}/{root.strip('/')}"
+    return (Path(docs) / root if root else Path(docs)), docs_url
+
+
 def run(
     profile_spec: str,
     code: str | Path,
@@ -492,11 +502,8 @@ def run(
     code_url and docs_url are https prefixes for links in the summary, at the top of each checkout."""
     profile = load_profile(resolve_profile(profile_spec))
     d = profile.get("docs") or {}
-    root = safe_root(d.get("root", "") if docs_root is None else docs_root)
-    docs = Path(docs) / root if root else Path(docs)
-    code_url, docs_url = safe_link_base(code_url), safe_link_base(docs_url)
-    if docs_url and root:
-        docs_url = f"{docs_url}/{root.strip('/')}"
+    docs, docs_url = docs_location(profile, docs, docs_root, docs_url)
+    code_url = safe_link_base(code_url)
     mention_globs = d.get("mention_globs") or ["**/*.md"]
     if not has_pages(Path(docs), mention_globs, d.get("exclude_globs") or []):
         raise ProfileError(
