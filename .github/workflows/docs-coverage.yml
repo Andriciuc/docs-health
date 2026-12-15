@@ -206,6 +206,10 @@ jobs:
           CODE_REF: ${{ steps.ref.outputs.code_ref }}
           PROFILE_FILE: ${{ steps.profile.outputs.file }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          CALLER_REPO: ${{ github.repository }}
+          CALLER_SHA: ${{ github.sha }}
+          SKILL_REPO: ${{ inputs.skill_repo }}
+          SKILL_REF: ${{ inputs.skill_ref }}
         run: |
           if [ ! -f skill/scripts/coverage_issue.py ]; then
             echo "::error::skill_ref has no coverage_issue.py (older than this workflow). Set skill_ref to the same version as the @ref you call."
@@ -219,6 +223,11 @@ jobs:
                 --docs-url "https://github.com/${DOCS_REPO}/blob/${DOCS_REF}"
                 --run-url "$RUN_URL" --out cov/issue_body.md)
           if [[ -n "$DOCS_ROOT" ]]; then args+=(--docs-root "$DOCS_ROOT"); fi
+          if [[ "$PROFILE" == ./* ]]; then
+            args+=(--profile-url "https://github.com/${CALLER_REPO}/blob/${CALLER_SHA}/${PROFILE#./}")
+          elif [[ "$PROFILE" =~ ^[A-Za-z0-9_-]+$ ]]; then
+            args+=(--profile-url "https://github.com/${SKILL_REPO}/blob/${SKILL_REF}/profiles/${PROFILE}.yml")
+          fi
           python -I skill/scripts/coverage_issue.py cov "${args[@]}"
           cat cov/issue_body.md >> "$GITHUB_STEP_SUMMARY"
 
