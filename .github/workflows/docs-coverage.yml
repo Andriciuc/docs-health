@@ -204,21 +204,22 @@ jobs:
       - name: Build reports
         env:
           CODE_REF: ${{ steps.ref.outputs.code_ref }}
+          PROFILE_FILE: ${{ steps.profile.outputs.file }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
+          if [ ! -f skill/scripts/coverage_issue.py ]; then
+            echo "::error::skill_ref has no coverage_issue.py (older than this workflow). Set skill_ref to the same version as the @ref you call."
+            exit 1
+          fi
           python -I skill/scripts/html_report.py cov --title "Docs coverage: $LABEL"
-          {
-            echo "Docs: \`${DOCS_REPO}@${DOCS_REF}\` · Code: \`${CODE_REPO}@${CODE_REF}\` · [Run, report.html and CSV data](${RUN_URL})"
-            echo
-            echo "Status: **needs triage**. Findings are candidates; confirm each against the source before acting."
-            echo
-            sed '1d' cov/coverage_summary.md
-            for extra in cov/nav_summary.md; do
-              [[ -f "$extra" ]] && { echo; sed '1d' "$extra"; }
-            done
-          } > cov/issue_body.md
-          head -c 60000 cov/issue_body.md > cov/issue_body.trimmed.md
-          mv cov/issue_body.trimmed.md cov/issue_body.md
+          code_sha=$(git -C code rev-parse HEAD)
+          args=(--profile "$PROFILE_FILE" --docs docs
+                --label-docs "${DOCS_REPO}@${DOCS_REF}" --label-code "${CODE_REPO}@${CODE_REF}"
+                --code-url "https://github.com/${CODE_REPO}/blob/${code_sha}"
+                --docs-url "https://github.com/${DOCS_REPO}/blob/${DOCS_REF}"
+                --run-url "$RUN_URL" --out cov/issue_body.md)
+          if [[ -n "$DOCS_ROOT" ]]; then args+=(--docs-root "$DOCS_ROOT"); fi
+          python -I skill/scripts/coverage_issue.py cov "${args[@]}"
           cat cov/issue_body.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload data

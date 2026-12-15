@@ -8,6 +8,7 @@ The `v1` tag moves to the latest 1.x release; workflows that pin `@v1` get these
 ### Changed
 - Compare: a commit whose change is on both sides (same pull request number or same diff, as after a cherry-pick) or that was reverted is no longer listed as a candidate to port. `commits_compare.csv` has a new `note` column that says which commit matches it. Anything that reads this file by column position must read by header.
 - `docs-compare` workflow: the report issue and the run summary use the new step-by-step layout from `compare_issue.py` instead of `compare.md`. An open compare issue gets one update with the new layout on the next run. `compare.md` is unchanged and still in the run's artifact. `skill_ref` must be this release or later.
+- `docs-coverage` workflow: the report issue and the run summary use the step-by-step layout from `coverage_issue.py` instead of `coverage_summary.md`. An open coverage issue gets one update with the new layout on the next run. `coverage_summary.md` is unchanged and still in the run's artifact. `skill_ref` must be this release or later.
 
 ### Added
 - Compare: `scripts/compare_issue.py` turns a compare run into a writer's to-do list: numbered steps with checkboxes and plain-language text, commit and pull request links to the compared repo, and a "for information" part for what needs no action.
