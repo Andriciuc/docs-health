@@ -67,6 +67,29 @@ def item(key: str, text: str) -> str:
     return f"- [ ] {text} <!-- dh:{hashlib.sha256(key.encode('utf-8')).hexdigest()[:12]} -->"
 
 
+def explain(meaning: str, why: str, todo: str, skip: str) -> str:
+    """The text under a step heading: what to do and when to skip it, then what the finding means and why
+    it matters in a collapsed block."""
+    parts = [f"**What to do:** {todo}"]
+    if skip:
+        parts.append(f"**When to skip:** {skip}")
+    parts += [
+        "<details><summary>What this means and why it matters</summary>",
+        f"**What it means:** {meaning}",
+        f"**Why it matters:** {why}",
+        "</details>",
+    ]
+    return "\n\n".join(parts)
+
+
+HOW_TO = [
+    "Every item is a candidate: check it against the source before you change anything, and ask the developer "
+    "who owns the code if you can't tell what something does. Tick a box when the item is done or doesn't need "
+    "fixing; ticks stay when this issue is updated.",
+    "",
+]
+
+
 def read_csv(path: Path) -> list[Row]:
     try:
         with open(path, encoding="utf-8", newline="") as f:
@@ -169,9 +192,12 @@ def build(cmp: Path, label_a: str, label_b: str, run_url: str) -> str:
         steps.append(
             (
                 f"Bring over changes that B doesn't have ({len(port)})",
-                "These docs changes were made in A but never reached B. If B needs a change, copy it over: "
-                "cherry-pick the commit or make the same edit in B. If a change only belongs in A, such as a "
-                "version number for that release, leave it. Tick the box either way.",
+                explain(
+                    "These docs changes were made in A and never reached B.",
+                    "A fix made in one version is lost in the next one, and users see the old text again.",
+                    "Open each commit. If B needs the change, cherry-pick the commit into B or make the same edit there.",
+                    "The change only belongs in A, such as a version number or a note for that release.",
+                ),
                 [item(f"port {r['commit']}", commit_line(r, repo_a)) for r in port],
             )
         )
@@ -179,7 +205,12 @@ def build(cmp: Path, label_a: str, label_b: str, run_url: str) -> str:
         steps.append(
             (
                 f"Fix new problems in B ({len(introduced)})",
-                "B has these problems and A doesn't, so recent changes caused them. Fix them before B is published.",
+                explain(
+                    "B has these problems and A doesn't, so recent changes in B caused them.",
+                    "They reach users when B is published: a broken link, a page readers can't reach from the navigation.",
+                    "Fix each one in B. The line says which page and what is wrong.",
+                    "The check is wrong about the item. Tell whoever maintains docs-health for this repo.",
+                ),
                 [item(f"problem {r['issue']} {r['where']} {r['detail']}", issue_line(r)) for r in introduced],
             )
         )
@@ -187,8 +218,13 @@ def build(cmp: Path, label_a: str, label_b: str, run_url: str) -> str:
         steps.append(
             (
                 f"Check pages removed from B ({len(removed)})",
-                "These pages are in A but not in B. If the page was removed by mistake, restore it. If not, "
-                "check that nothing still links to it and add a redirect from the old address.",
+                explain(
+                    "These pages are in A and not in B.",
+                    "Links, bookmarks and search results that point to them stop working.",
+                    "If a page was removed by mistake, restore it. If not, check that no page still links to it "
+                    "and add a redirect from the old address to the page that replaces it.",
+                    "A redirect for the page already exists.",
+                ),
                 [item(f"removed {r['path_a']}", f"{code(r['path_a'])}{title(r)}{page_nav(r['path_a'])}") for r in removed],
             )
         )
@@ -207,9 +243,14 @@ def build(cmp: Path, label_a: str, label_b: str, run_url: str) -> str:
         steps.append(
             (
                 f"Check new, renamed and moved pages ({len(placed)})",
-                "Open each page in the B preview. Check that it sits in the right place in the navigation, that "
-                "its title fits that place, and that pages that should link to it do. For a renamed page, add a "
-                "redirect from the old address.",
+                explain(
+                    "These pages are new in B, were renamed, or moved to another place in the navigation.",
+                    "Readers find pages through the navigation. A page in the wrong place, or with a title that "
+                    "doesn't fit there, is hard to find.",
+                    "Open each page in the B preview. Check its place in the navigation, its title, and that the "
+                    "pages that should link to it do. For a renamed page, add a redirect from the old address.",
+                    "",
+                ),
                 placed,
             )
         )
@@ -217,13 +258,22 @@ def build(cmp: Path, label_a: str, label_b: str, run_url: str) -> str:
     if b_only and has_release_notes:
         b_heading, b_intro = (
             f"Check that the release notes cover B's changes ({len(b_only)})",
-            "These docs changes are in B and not in A. Make sure the release notes mention each change "
-            "that users will notice. Internal fixes need no entry.",
+            explain(
+                "These docs changes are in B and not in A.",
+                "Users read the release notes to learn what changed. A change they don't hear about goes unnoticed.",
+                "For each change users will notice, check that the release notes mention it.",
+                "Internal changes, such as typo fixes or changes to how the docs are built.",
+            ),
         )
     else:
         b_heading, b_intro = (
             f"Review B's changes ({len(b_only)})",
-            "These docs changes are in B and not in A. Check that each one belongs in B and is finished.",
+            explain(
+                "These docs changes are in B and not in A.",
+                "They are what users get when B is published.",
+                "Check that each change belongs in B and is finished.",
+                "",
+            ),
         )
     if b_only:
         steps.append(
@@ -239,17 +289,17 @@ def build(cmp: Path, label_a: str, label_b: str, run_url: str) -> str:
     out = [
         f"A: {code(label_a)} · B: {code(label_b)}" + (f" · [Full report and data]({run_url})" if run_url else ""),
         "",
-        f"This issue compares two versions of the docs: **A** ({code(label_a)}) is the reference and **B** "
-        f"({code(label_b)}) is the version being checked. It lists only what differs between them, so you can check "
-        "that nothing was lost and that B's changes are ready to publish. Problems that A and B share are in the "
-        "regular docs-health report, not here.",
+        f"docs-health compared two versions of the docs: **A** ({code(label_a)}, the reference) and **B** "
+        f"({code(label_b)}, the version being checked). This issue lists only what differs, so you can check that "
+        "nothing was lost and that B's changes are ready to publish.",
         "",
+        *HOW_TO,
     ]
     todo = sum(len([x for x in items if x.startswith("- [ ]")]) for _, _, items in steps)
     if steps:
         items_word, steps_word = ("item" if todo == 1 else "items"), ("step" if len(steps) == 1 else "steps")
         out += [
-            f"**{todo} {items_word} to check in {len(steps)} {steps_word}.** Tick a box when the item is done or needs no action.",
+            f"**{todo} {items_word} to check in {len(steps)} {steps_word}.**",
             "",
         ]
     else:
@@ -300,9 +350,8 @@ def build(cmp: Path, label_a: str, label_b: str, run_url: str) -> str:
 
     out += [
         "---",
-        "Each item is a candidate: check it against the source before you act. When the findings change, this "
-        "issue is updated and the replaced report is added as a comment. Notes you add at the end of this "
-        "description, after the hidden marker, are kept.",
+        "When the findings change, this issue is updated and the replaced report is added as a comment. Notes you "
+        "add at the end of this description, after the hidden marker, are kept.",
     ]
     text = "\n".join(out) + "\n"
     if len(text) > MAX_CHARS:

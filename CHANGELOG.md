@@ -8,9 +8,12 @@ The `v1` tag moves to the latest 1.x release; workflows that pin `@v1` get these
 ### Changed
 - Compare: a commit whose change is on both sides (same pull request number or same diff, as after a cherry-pick) or that was reverted is no longer listed as a candidate to port. `commits_compare.csv` has a new `note` column that says which commit matches it. Anything that reads this file by column position must read by header.
 - `docs-compare` workflow: the report issue and the run summary use the new step-by-step layout from `compare_issue.py` instead of `compare.md`. An open compare issue gets one update with the new layout on the next run. `compare.md` is unchanged and still in the run's artifact. `skill_ref` must be this release or later.
+- `docs-coverage` workflow: the report issue and the run summary use the step-by-step layout from `coverage_issue.py` instead of `coverage_summary.md`. An open coverage issue gets one update with the new layout on the next run. `coverage_summary.md` is unchanged and still in the run's artifact. `skill_ref` must be this release or later.
 
 ### Added
 - Compare: `scripts/compare_issue.py` turns a compare run into a writer's to-do list: numbered steps with checkboxes and plain-language text, commit and pull request links to the compared repo, and a "for information" part for what needs no action.
+- Coverage: `scripts/coverage_issue.py` turns a coverage run into a writer's to-do list: numbered steps with checkboxes, items grouped by the page they belong on, links to the code and to where the docs already mention each item, and a "for information" part for counts, skipped items and the pages searched.
+- Report issues: the compare and coverage issues open with what the issue is and how to work through it, and each step says what the finding means, why it matters, what to do and when to skip it. The coverage issue links to the profile (`--profile-url`) so a writer new to the project can see what each kind of item is.
 - Report issues: when an issue is updated, a box ticked in the old report stays ticked if the new report has the same item, even when its wording changed.
 
 ## [1.1.0] - 2026-12-10
